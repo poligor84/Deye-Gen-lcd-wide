@@ -1,5 +1,5 @@
 /*
- * GEN Wide — dashboard card for Home Assistant, adapted from Deye · LCD ТЕХНіКА
+ * Deye-Gen-lcd-wide — dashboard card for Home Assistant, adapted from Deye · LCD ТЕХНіКА
  * Author: channel «ТЕХНіКА» — https://www.youtube.com/@TEXHiKA2024
  * Source: https://github.com/hrudkaav/deye-lcd-tehnika
  * License: CC BY-NC-SA 4.0 — https://creativecommons.org/licenses/by-nc-sa/4.0/
@@ -10,8 +10,9 @@
   if (customElements.get(wideCardTag)) return;
 
   const classicCardTag = "deye-lcd-tehnika-original";
-  const currentVersion = "0.1.1";
-  const version = `GEN Wide ${currentVersion}`;
+  const cardName = "Deye-Gen-lcd-wide";
+  const currentVersion = "0.1.2";
+  const version = `${cardName} ${currentVersion}`;
   const models = [3, 5, 6, 8, 10, 12, 15, 20, 30, 80, 160];
   const defaultModel = 8;
   const themes = [
@@ -7087,7 +7088,7 @@ ${gridStyles}
       const jar = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6" fill="#111"/><path d="M8 6.5h8M8.6 6.5v2.2c-1.5.9-2.3 2.4-2.3 4.3v3.2c0 1.2 1 2.3 2.3 2.3h6.8c1.3 0 2.3-1.1 2.3-2.3V13c0-1.9-.8-3.4-2.3-4.3V6.5" fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 11.3c.9-1.2 2.9-.6 2.6 1-.2 1.2-1.6 2.1-2.6 2.8-1-.7-2.4-1.6-2.6-2.8-.3-1.6 1.7-2.2 2.6-1z" fill="#ff3b5c"/></svg>';
       this.appearanceDialog.innerHTML = `<h2 id="appearance-title" class="sr-only">${t("Card appearance", "Оформлення картки")}</h2>
         ${latest ? `<div class="ap-update" role="status"><div><b>${t(`Version ${escapeHtml(latest.version)} is out`, `Вийшла версія ${escapeHtml(latest.version)}`)}</b>
-          <p>${t(`You have ${currentVersion}. Update GEN Wide from GitHub.`, `У вас ${currentVersion}. Оновіть GEN Wide з GitHub.`)}</p>
+          <p>${t(`You have ${currentVersion}. Update ${cardName} from GitHub.`, `У вас ${currentVersion}. Оновіть ${cardName} з GitHub.`)}</p>
           ${latest.url ? `<a href="${escapeHtml(latest.url)}" target="_blank" rel="noopener noreferrer">${t("What’s new ↗", "Що нового ↗")}</a>` : ""}</div>
           <button type="button" data-update-dismiss aria-label="${t("Hide until the next version", "Сховати до наступної версії")}" title="${t("Hide until the next version", "Сховати до наступної версії")}">×</button></div>` : ""}
         <div class="ap-tabs" role="tablist" aria-label="${t("Sections", "Розділи")}">
@@ -9084,9 +9085,9 @@ ${gridStyles}
   customElements.define(wideCardTag, GenWidePanel);
   window.customCards.push({
     type: wideCardTag,
-    name: "GEN Wide",
+    name: cardName,
     preview: true,
-    documentationURL: "https://github.com/poligor84/Deye-Gen-lcd-wide#gen-wide",
+    documentationURL: "https://github.com/poligor84/Deye-Gen-lcd-wide#deye-gen-lcd-wide",
     description: "Повноширинна панель потоків енергії для Home Assistant.",
   });
 })();

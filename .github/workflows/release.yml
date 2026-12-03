@@ -41,5 +41,5 @@ jobs:
             fi
             exit 0
           fi
-          gh release create "$RELEASE_TAG" --verify-tag --title "GEN Wide $RELEASE_TAG" \
+          gh release create "$RELEASE_TAG" --verify-tag --title "Deye-Gen-lcd-wide $RELEASE_TAG" \
             --generate-notes deye-lcd-gen-wide.js 2d-gen-*.webp 3d-*.webp deye-lcd-gen-wide.zip
