@@ -10,7 +10,7 @@
   if (customElements.get(wideCardTag)) return;
 
   const classicCardTag = "deye-lcd-tehnika-original";
-  const currentVersion = "0.1.0";
+  const currentVersion = "0.1.1";
   const version = `GEN Wide ${currentVersion}`;
   const models = [3, 5, 6, 8, 10, 12, 15, 20, 30, 80, 160];
   const defaultModel = 8;
@@ -6120,20 +6120,13 @@ ${gridStyles}
       pointer-events:none;
     }
     :host([data-night]) .wide-rsha image { filter:brightness(.74) saturate(.84); }
-    .wide-rsha-name {
-      fill:#e9f1f4; font-size:11px; font-weight:800; letter-spacing:.6px; text-anchor:middle;
-    }
-    .wide-rsha-caption {
-      fill:#f4fafc; font-size:13px; font-weight:700; text-anchor:middle;
-      paint-order:stroke; stroke:#13262d; stroke-width:1.7px; stroke-linejoin:round;
-    }
     .wide-rsha-indicator {
       fill:var(--grid-ring-color, #9aa7a0);
       filter:drop-shadow(0 0 2px var(--grid-ring-color, #9aa7a0));
     }
     .screen [data-open-about]:focus-visible .wide-rsha-hit { stroke:#dff6ff; stroke-width:1.5; }
-    .screen[data-gen-wide] :is([data-gauge="grid_power"] .sep3d, .wide-tower-repair) { display:none; }
-    :host([data-grid-off]) .wide-tower-repair { display:inline; }
+    .screen[data-gen-wide] [data-gauge="grid_power"] .sep3d, .wide-tower-repair { display:none; }
+    :host([data-grid-off]) .screen[data-gen-wide] .wide-tower-repair { display:inline; }
     .wide-transmission { pointer-events:none; }
     .wide-transmission .wide-tower {
       filter:drop-shadow(1px 3px 2px #10202a72);
@@ -6384,12 +6377,9 @@ ${gridStyles}
           ${wires.map(layout => wire(layout, gridInverter)).join("")}
           ${wide ? `<g transform="translate(198 111)">
             <g class="wide-rsha" aria-hidden="true">
-              <image href="${asset3d("wide-rsha")}" x="173" y="109" width="58" height="71"/>
-              <rect x="180" y="127.5" width="33" height="13" rx="2" fill="#26383c"/>
-              <text class="wide-rsha-name" x="196.5" y="137.5">RSHA</text>
-              <circle cx="218" cy="134" r="3.7" fill="#2d3a40"/>
-              <circle class="wide-rsha-indicator" cx="218" cy="134" r="2.3"/>
-              <text class="wide-rsha-caption" x="202" y="190" ${textAttributes(pair("Distribution cabinet", "Розподільча шафа"))}>Розподільча шафа</text>
+              <image href="${asset3d("wide-rsha")}" x="174" y="109" width="54" height="71"/>
+              <circle cx="222" cy="118" r="3.5" fill="#2d3a40"/>
+              <circle class="wide-rsha-indicator" cx="222" cy="118" r="2.2"/>
             </g>
             <g class="wide-old-status" aria-hidden="true">` : ""}
           <circle class="status" cx="202" cy="142" r="25" fill="${screenWhite}"/>
@@ -6402,8 +6392,7 @@ ${gridStyles}
           <text class="parallel" x="202" y="135" data-parallel=""></text>
           <text class="status-text" x="202" y="148" data-status-label="">—</text>
           ${wide ? "</g>" : ""}
-          ${wide ? `<g role="button" tabindex="0" aria-label="RSHA · Розподільча шафа" ${textAttributes(pair("RSHA · Distribution cabinet", "RSHA · Розподільча шафа"), "label")} aria-haspopup="dialog" data-open-about="">
-            <title ${textAttributes(pair("RSHA · Distribution cabinet", "RSHA · Розподільча шафа"))}>RSHA · Розподільча шафа</title>
+          ${wide ? `<g role="button" tabindex="0" aria-label="Розподільча шафа" ${textAttributes(pair("Distribution cabinet", "Розподільча шафа"), "label")} aria-haspopup="dialog" data-open-about="">
             <rect class="wide-rsha-hit" x="174" y="110" width="56" height="69" rx="4" fill="transparent"/>
           </g>` : `<g role="button" tabindex="0" aria-label="${centerLabel.uk}" ${textAttributes(centerLabel, "label")} aria-haspopup="dialog" ${gridInverter ? "" : 'aria-controls="about-dialog"'} data-open-about="">
             <title ${textAttributes(centerLabel)}>${centerLabel.uk}</title>
@@ -6935,7 +6924,7 @@ ${gridStyles}
       }
       if (this.releaseRequest || typeof fetch !== "function") return;
       // Quietly skipped when GitHub cannot be reached; the next attempt comes with the next interval.
-      this.releaseRequest = fetch(`https://api.github.com/repos/poligor84/Gen-lcd-wide/releases/latest`, { headers:{ Accept:"application/vnd.github+json" } })
+      this.releaseRequest = fetch(`https://api.github.com/repos/poligor84/Deye-Gen-lcd-wide/releases/latest`, { headers:{ Accept:"application/vnd.github+json" } })
         .then(response => response.ok ? response.json() : null)
         .then(json => {
           if (!json?.tag_name) return;
@@ -9097,7 +9086,7 @@ ${gridStyles}
     type: wideCardTag,
     name: "GEN Wide",
     preview: true,
-    documentationURL: "https://github.com/poligor84/Gen-lcd-wide#gen-wide",
+    documentationURL: "https://github.com/poligor84/Deye-Gen-lcd-wide#gen-wide",
     description: "Повноширинна панель потоків енергії для Home Assistant.",
   });
 })();
