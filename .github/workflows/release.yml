@@ -1,0 +1,45 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to publish
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    concurrency: release-${{ inputs.tag || github.ref_name }}
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ env.RELEASE_TAG }}
+      - name: Validate and package the card
+        run: |
+          python3 -m json.tool hacs.json > /dev/null
+          node --input-type=module --check < deye-lcd-gen-wide.js
+          zip deye-lcd-gen-wide.zip deye-lcd-gen-wide.js 2d-gen-*.webp 3d-*.webp README.md LICENSE
+          unzip -tq deye-lcd-gen-wide.zip
+      - name: Publish release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$RELEASE_TAG" --json isDraft --jq '.isDraft' > release-state.txt 2>/dev/null; then
+            if [ "$(cat release-state.txt)" = true ]; then
+              gh release upload "$RELEASE_TAG" deye-lcd-gen-wide.js 2d-gen-*.webp 3d-*.webp deye-lcd-gen-wide.zip --clobber
+              gh release edit "$RELEASE_TAG" --draft=false --latest
+            fi
+            exit 0
+          fi
+          gh release create "$RELEASE_TAG" --verify-tag --title "GEN Wide $RELEASE_TAG" \
+            --generate-notes deye-lcd-gen-wide.js 2d-gen-*.webp 3d-*.webp deye-lcd-gen-wide.zip
