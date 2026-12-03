@@ -11,7 +11,7 @@
 
   const classicCardTag = "deye-lcd-tehnika-original";
   const cardName = "Deye-Gen-lcd-wide";
-  const currentVersion = "0.1.2";
+  const currentVersion = "0.1.3";
   const version = `${cardName} ${currentVersion}`;
   const models = [3, 5, 6, 8, 10, 12, 15, 20, 30, 80, 160];
   const defaultModel = 8;
@@ -8934,41 +8934,21 @@ ${gridStyles}
     constructor() {
       super();
       this.attachShadow({ mode:"open" });
-      this.shadowRoot.innerHTML = '<style>:host { display:block; min-width:0; }</style><div></div>';
-      this.mount = this.shadowRoot.lastElementChild;
-      this.resizeObserver = new ResizeObserver(([entry]) => this.renderCard(entry.contentRect.width));
+      this.shadowRoot.innerHTML = '<style>:host { display:block; min-width:0; }</style>';
+      this.card = document.createElement(`${wideCardTag}-landscape`);
     }
-
-    connectedCallback() {
-      this.renderCard(this.clientWidth);
-      this.resizeObserver.observe(this);
-    }
-
-    disconnectedCallback() { this.resizeObserver.disconnect(); }
 
     setConfig(config) {
-      this.config = config;
-      if (this.card) this.card.setConfig(config);
-      else if (this.isConnected) this.renderCard(this.clientWidth);
+      this.card.setConfig(config);
+      if (!this.card.parentNode) this.shadowRoot.append(this.card);
     }
 
     set hass(hass) {
-      this.hassData = hass;
-      if (this.card) this.card.hass = hass;
+      this.card.hass = hass;
     }
 
-    getCardSize() { return this.card?.getCardSize() ?? 5; }
-
-    renderCard(width) {
-      if (!this.config || width === 0) return;
-      const tag = width < 650 ? `${wideCardTag}-compact` : `${wideCardTag}-landscape`;
-      if (this.card?.localName === tag) return;
-      const card = document.createElement(tag);
-      card.setConfig(this.config);
-      if (this.hassData) card.hass = this.hassData;
-      this.card = card;
-      this.mount.replaceChildren(card);
-    }
+    getCardSize() { return this.card.getCardSize(); }
+    getGridOptions() { return { columns: "full" }; }
   }
 
   class GenCardEditor extends HTMLElement {
@@ -9080,7 +9060,6 @@ ${gridStyles}
 
   window.customCards = window.customCards || [];
   customElements.define(genEditorTag, GenCardEditor);
-  customElements.define(`${wideCardTag}-compact`, class extends DeyeLcdGridInverter {});
   customElements.define(`${wideCardTag}-landscape`, GenWideLandscape);
   customElements.define(wideCardTag, GenWidePanel);
   window.customCards.push({
