@@ -11,7 +11,7 @@
 
   const classicCardTag = "deye-lcd-tehnika-original";
   const cardName = "Deye-Gen-lcd-wide";
-  const currentVersion = "0.1.7";
+  const currentVersion = "0.1.8";
   const version = `${cardName} ${currentVersion}`;
   const models = [3, 5, 6, 8, 10, 12, 15, 20, 30, 80, 160];
   const defaultModel = 8;
@@ -87,6 +87,7 @@
   const acSources = ["grid", "load"];
   const screenWhite = "#ffffff";
   const flowThreshold = 5;
+  const wideSolisStandbyWatts = 50;
   const gridOffVoltage = 20;
   const pvInputs = [1, 2, 3, 4, 5, 6];
   const gaugeRadius = 41;
@@ -6149,6 +6150,10 @@ ${gridStyles}
       background:var(--gen-wide-ground);
     }
     .wide-landscape { opacity:.96; }
+    .wide-vegetation { pointer-events:none; filter:saturate(.82) drop-shadow(1px 2px 2px #16251270); }
+    :host([data-night]) .wide-vegetation {
+      filter:brightness(.47) saturate(.66) hue-rotate(16deg) drop-shadow(1px 2px 2px #06131990);
+    }
     :host([data-night]) .wide-landscape-shade { mask:url(#gen-wide-moon-shade); }
     :host(:not([data-night])) #gen-wide-shade stop:first-child { stop-opacity:.08; }
     :host(:not([data-night])) #gen-wide-shade stop:nth-child(2) { stop-opacity:.12; }
@@ -6380,6 +6385,8 @@ ${gridStyles}
             <rect width="800" height="460" fill="#131f2c"/>
             <image class="wide-landscape" width="800" height="460" preserveAspectRatio="xMidYMid slice"/>
             <path class="wide-house-path" d="M630 389 Q632 395 635 402"/>
+            <image class="wide-vegetation" data-wide-idle-solis x="230" y="112" width="121" height="95" hidden/>
+            <image class="wide-vegetation" data-wide-idle-micro x="393" y="147" width="76" height="58" hidden/>
             <rect class="wide-landscape-shade" width="800" height="460" fill="url(#gen-wide-shade)"/>
           </g>` : ""}
           <g class="look3d-only scene3d" aria-hidden="true">
@@ -8795,6 +8802,8 @@ ${gridStyles}
       this.makeSkyBlueImage = this.makeSkyBlue.querySelector("image");
       this.makeSkyBluePower = this.makeSkyBlue.querySelector("[data-gen-makeskyblue-power]");
       if (wide) {
+        this.solisVegetation = this.screen.querySelector("[data-wide-idle-solis]");
+        this.microVegetation = this.screen.querySelector("[data-wide-idle-micro]");
         this.genHome.setAttribute("transform", "translate(665 355) scale(1.82)");
         this.genMicro.setAttribute("transform", "translate(441 166) scale(1.5)");
         this.genMicroPower.setAttribute("x", "-7");
@@ -8882,6 +8891,8 @@ ${gridStyles}
       }
       const grid = powers.grid_power;
       const gridInverterPower = signed(powers.grid_inverter_power, this.config.invert_grid_inverter === true);
+      const solisThreshold = this.wide && gridInverterPower < 0 ? wideSolisStandbyWatts : flowThreshold;
+      const solisActive = Math.abs(gridInverterPower ?? 0) >= solisThreshold;
       for (const { key } of gridInverterLayout) {
         if (key === "grid_inverter_power") this.setGauge(key, gridInverterPower, true);
         else this.setGauge(key, powers[key], key === "hybrid_inverter_power");
@@ -8909,7 +8920,14 @@ ${gridStyles}
       this.setFlow("solar", powers.pv_power > 0 ? powers.pv_power : null);
       this.setFlow("grid", gridOff ? null : grid);
       this.setFlow("battery", signed(powers.hybrid_inverter_power, this.config.invert_hybrid_inverter !== true));
-      this.setFlow("load", signed(gridInverterPower, true));
+      this.setFlow("load", signed(gridInverterPower, true), solisThreshold);
+      if (this.wide) {
+        this.gauges.grid_inverter_power.element.toggleAttribute("hidden", !solisActive);
+        this.solisVegetation.toggleAttribute("hidden", solisActive);
+        if (!solisActive && !this.solisVegetation.hasAttribute("href")) {
+          this.solisVegetation.setAttribute("href", asset3d("wide-idle-trees"));
+        }
+      }
       const batteryPower = signed(watts(states[this.config.battery_power]), this.config.invert_battery === true);
       const batteryCharge = states[this.config.battery_soc];
       const batteryVoltage = socInVolts(batteryCharge) ? reading(batteryCharge) : null;
@@ -8927,8 +8945,15 @@ ${gridStyles}
         : [gridOff ? 0 : grid, powers.hybrid_inverter_power, powers.grid_inverter_power];
       const homePower = homeInputs.includes(null) ? null : homeInputs.reduce((sum, power) => sum + power, 0);
       const microSources = [{ id: this.config.micro_power }, { id: this.config.micro_power_2 }];
-      const showMicro = microSources.some(source => source.id);
+      const microPower = powerTotal(microSources, states);
+      const showMicro = microSources.some(source => source.id) && (!this.wide || Math.abs(microPower ?? 0) >= flowThreshold);
       this.genMicro.toggleAttribute("hidden", !showMicro);
+      if (this.wide) {
+        this.microVegetation.toggleAttribute("hidden", showMicro);
+        if (!showMicro && !this.microVegetation.hasAttribute("href")) {
+          this.microVegetation.setAttribute("href", asset3d("wide-idle-shrubs"));
+        }
+      }
       const centeredLabel = this.wide || showMicro;
       if (!this.wide) this.genHome.setAttribute("transform", `translate(${showMicro ? 166 : 202} 71)`);
       this.genHomeLabel.setAttribute("x", centeredLabel ? "0" : "42");
@@ -8942,7 +8967,6 @@ ${gridStyles}
       if (!this.wide) this.setFlow("gen-home-left", useLeftHomeWire ? homePower : null, 0);
       const kw = this.t("kW", "кВт");
       const decimalSeparator = this.t(".", ",");
-      const microPower = powerTotal(microSources, states);
       this.setFlow("gen-micro", microPower);
       if (showMicro) {
         if (!this.genMicroImage.hasAttribute("href")) {
@@ -8960,17 +8984,18 @@ ${gridStyles}
       this.genHomePower.removeAttribute("textLength");
       const homeLimit = this.wide ? 60 : 48;
       if (this.genHomePower.getComputedTextLength?.() > homeLimit) this.genHomePower.setAttribute("textLength", homeLimit);
-      const showMakeSkyBlue = Boolean(this.config.makeskyblue_power);
+      const hasMakeSkyBlue = Boolean(this.config.makeskyblue_power);
+      const controllerPower = hasMakeSkyBlue ? signed(watts(states[this.config.makeskyblue_power]), this.config.invert_makeskyblue === true) : null;
+      const showMakeSkyBlue = hasMakeSkyBlue && (!this.wide || Math.abs(controllerPower ?? 0) >= flowThreshold);
       this.makeSkyBlue.toggleAttribute("hidden", !showMakeSkyBlue);
       this.genBattery.setAttribute("transform", this.wide
-        ? `translate(${showMakeSkyBlue ? 287 : 340} 367) scale(1.45)`
+        ? `translate(${hasMakeSkyBlue ? 287 : 340} 367) scale(1.45)`
         : `translate(${showMakeSkyBlue ? 177 : 202} 222)`);
-      this.wires["gen-battery"].toggleAttribute("hidden", showMakeSkyBlue);
-      this.wires["gen-battery-left"].toggleAttribute("hidden", !showMakeSkyBlue);
+      this.wires["gen-battery"].toggleAttribute("hidden", hasMakeSkyBlue);
+      this.wires["gen-battery-left"].toggleAttribute("hidden", !hasMakeSkyBlue);
       this.wires["gen-makeskyblue"].toggleAttribute("hidden", !showMakeSkyBlue);
-      this.setFlow("gen-battery", showMakeSkyBlue ? null : signed(batteryPower, true));
-      this.setFlow("gen-battery-left", showMakeSkyBlue ? signed(batteryPower, true) : null);
-      const controllerPower = showMakeSkyBlue ? signed(watts(states[this.config.makeskyblue_power]), this.config.invert_makeskyblue === true) : null;
+      this.setFlow("gen-battery", hasMakeSkyBlue ? null : signed(batteryPower, true));
+      this.setFlow("gen-battery-left", hasMakeSkyBlue ? signed(batteryPower, true) : null);
       this.setFlow("gen-makeskyblue", controllerPower);
       if (showMakeSkyBlue) {
         if (!this.makeSkyBlueImage.hasAttribute("href")) {
