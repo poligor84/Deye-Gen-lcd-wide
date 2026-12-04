@@ -6178,6 +6178,12 @@ ${gridStyles}
     :host([data-night]) .wide-landscape-shade { mask:url(#gen-wide-moon-shade); }
     :host(:not([data-night])) #gen-wide-shade stop:first-child { stop-opacity:.08; }
     :host(:not([data-night])) #gen-wide-shade stop:nth-child(2) { stop-opacity:.12; }
+    .screen[data-gen-wide] .gen-house-smoke { opacity:.95; }
+    @media (prefers-reduced-motion: no-preference) {
+      :host([data-night][data-heating-evening]:not([data-motion="off"])) .screen[data-gen-wide] .gen-home-label {
+        transform:translateX(-18px);
+      }
+    }
     .wide-panel-glint { animation:gen-wide-panel-glint 8s ease-in-out infinite; }
     @keyframes gen-wide-panel-glint {
       0%, 10% { transform:translate(4px,-4px); opacity:0; }
