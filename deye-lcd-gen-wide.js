@@ -11,7 +11,7 @@
 
   const classicCardTag = "deye-lcd-tehnika-original";
   const cardName = "Deye-Gen-lcd-wide";
-  const currentVersion = "0.1.6";
+  const currentVersion = "0.1.7";
   const version = `${cardName} ${currentVersion}`;
   const models = [3, 5, 6, 8, 10, 12, 15, 20, 30, 80, 160];
   const defaultModel = 8;
@@ -828,7 +828,7 @@
     const smoke = (u, v, dark) => smoke3d(...P(u, v), dark);
     if (icon === "solar") {
       if (wide) {
-        // The wide tile is mirrored. Follow the inside edges of the two panel faces.
+        // Follow the inside edges of the two panel faces in the wide tile.
         const glass = [pt(.664, .182), pt(.166, .309), pt(.378, .619), pt(.878, .468)].join(" ");
         return `<clipPath id="gen-wide-panel-glass"><polygon points="${glass}"/></clipPath>
           <g class="a3-day" clip-path="url(#gen-wide-panel-glass)">
@@ -6213,11 +6213,6 @@ ${gridStyles}
     }
     :host([data-look="3d"]) .screen[data-gen-wide] .gauge .unit { fill:#dbe8f4; font-size:9px; transform:translateY(4px); }
     .screen[data-gen-wide] .gauge :is(.scale, .hud-track, .hud-glow, .hud-edge, .hud-fill, .a3-sun) { display:none; }
-    /* The landscape supplies the sky. Trace past the tile's baked-in sun and moon on the left. */
-    .screen[data-gen-wide] [data-obj3d="sun"] {
-      clip-path:polygon(31% 0, 100% 0, 100% 100%, 0 100%, 0 48%, 13% 43%, 20% 34%, 25.5% 27%, 30% 18%);
-      transform-box:fill-box; transform-origin:center; transform:scaleX(-1);
-    }
     .screen[data-gen-wide] [data-gauge="hybrid_inverter_power"] .inverter-label { transform:translateY(12px); }
     .screen[data-gen-wide] [data-gauge="grid_inverter_power"] .inverter-label { transform:translateY(10px); }
     .screen[data-gen-wide] [data-gauge="pv_power"] { --wide-accent:#ffce7e; }
@@ -8667,6 +8662,7 @@ ${gridStyles}
           image.setAttribute("href", asset3d(sceneName));
         }
         else if (this.wide && image.dataset.obj3d === "gen-grid-inverter") image.setAttribute("href", asset3d("wide-solis-s5-gc"));
+        else if (this.wide && image.dataset.obj3d === "sun") image.setAttribute("href", asset3d(`wide-solar-${night ? "night" : "day"}`));
         else if (image.dataset.obj3d === "grid" && outage) image.setAttribute("href", asset3d(`grid_${night ? "night" : "day"}_summer_outage`));
         else if (image.dataset.obj3d) image.setAttribute("href", picture3d(image.dataset.obj3d, night));
         else if (!image.getAttribute("href")) image.setAttribute("href", asset3d(image.dataset.src3d));
