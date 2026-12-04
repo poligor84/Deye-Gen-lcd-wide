@@ -11,7 +11,7 @@
 
   const classicCardTag = "deye-lcd-tehnika-original";
   const cardName = "Deye-Gen-lcd-wide";
-  const currentVersion = "0.1.4";
+  const currentVersion = "0.1.5";
   const version = `${cardName} ${currentVersion}`;
   const models = [3, 5, 6, 8, 10, 12, 15, 20, 30, 80, 160];
   const defaultModel = 8;
@@ -798,10 +798,10 @@
   const wideWireLayout = [
     { name:"solar", from:[153, 199], bendX:214, to:[170, 321] },
     { name:"grid", from:wideGridFrom, bends:wideGridBends, to:wideGridTo, outagePoint:[575, 184], particles:false },
-    { name:"battery", from:[489, 261], bends:[[446, 261], [446, 332], [154, 332], [154, 353]], to:[143, 353] },
+    { name:"battery", from:[489, 261], bends:[[446, 261], [446, 332]], to:[143, 332] },
     { name:"load", from:[489, 232], via:[324, 232], to:[324, 209] },
-    { name:"gen-battery", from:[170, 345], bendX:205, to:[307, 367] },
-    { name:"gen-battery-left", from:[170, 345], bendX:205, to:[252, 367], hidden:true },
+    { name:"gen-battery", from:[143, 345], bendX:205, to:[307, 367] },
+    { name:"gen-battery-left", from:[143, 345], bendX:205, to:[252, 367], hidden:true },
     { name:"gen-makeskyblue", from:[365, 367], via:[346.5, 367], to:[328, 367], hidden:true },
     { name:"gen-home", from:[539, 253], bends:[[552, 253], [552, 352]], to:[605, 352] },
     { name:"gen-micro", from:[436, 188], via:[436, 211], to:[489, 211], hidden:true },
@@ -820,12 +820,22 @@
   }
   const poleWireNames = [0, 1, 2].flatMap(k => [`pole_tile_${k}`, `pole_scene_${k}`]);
 
-  function anim3d(icon, box = [-37, -42, 74]) {
+  function anim3d(icon, box = [-37, -42, 74], wide = false) {
     const [bx, by, size] = box;
     const P = (u, v) => [(bx + size * u).toFixed(1), (by + size * v).toFixed(1)];
     const pt = (u, v) => P(u, v).join(" ");
     const smoke = (u, v, dark) => smoke3d(...P(u, v), dark);
     if (icon === "solar") {
+      if (wide) {
+        // The wide tile is mirrored. Follow the inside edges of the two panel faces.
+        const glass = [pt(.664, .182), pt(.166, .309), pt(.378, .619), pt(.878, .468)].join(" ");
+        return `<clipPath id="gen-wide-panel-glass"><polygon points="${glass}"/></clipPath>
+          <g class="a3-day" clip-path="url(#gen-wide-panel-glass)">
+            <g class="wide-panel-glint">
+              <ellipse cx="17" cy="-19" rx="14" ry="7" transform="rotate(-23 17 -19)" fill="url(#gen-wide-panel-reflection)"/>
+            </g>
+          </g>`;
+      }
       const quad = [P(.12, .48), P(.33, .18), P(.84, .31), P(.63, .64)].map(p => p.join(",")).join(" ");
       return `<clipPath id="deye-3d-pv-clip"><polygon points="${quad}"/></clipPath>
         <circle class="a3-sun a3-day" cx="${P(.16, .16)[0]}" cy="${P(.16, .16)[1]}" r="6" filter="url(#deye-3d-soft)"/>
@@ -1077,7 +1087,7 @@
             <image class="wide-deye-logo" href="${asset3d("wide-deye-logo")}" width="16" height="6.4"/>
           </g>` : ""}
           ${icon === "house" ? alarmSiren3d([1.5, -30], 2.6) : ""}
-          <g class="anim3d">${anim3d(icon)}</g>
+          <g class="anim3d">${anim3d(icon, undefined, zoom !== undefined)}</g>
           ${icon === "grid" ? poleWires("pole_tile_", tileGridWires, (x, y) => [-37 + 74 * x / 1254, -42 + 74 * y / 1254], .55) : ""}
           ${icon === "grid" ? beacon3d([-37 + 74 * 552 / 1254, -42 + 74 * 860 / 1254], .65) : ""}
         </g>
@@ -6132,11 +6142,22 @@ ${gridStyles}
     :host(.gen-wide-landscape) { --gen-wide-ground:#101e2b; }
     :host(.gen-wide-landscape) ha-card {
       padding:0; border:1px solid #364958; border-radius:16px; background:var(--gen-wide-ground);
+      box-sizing:border-box; max-width:var(--gen-wide-fit-width, 100%); margin-inline:auto;
     }
     :host(.gen-wide-landscape) .screen {
       background:var(--gen-wide-ground);
     }
     .wide-landscape { opacity:.96; }
+    :host([data-night]) .wide-landscape-shade { mask:url(#gen-wide-moon-shade); }
+    :host(:not([data-night])) #gen-wide-shade stop:first-child { stop-opacity:.08; }
+    :host(:not([data-night])) #gen-wide-shade stop:nth-child(2) { stop-opacity:.12; }
+    .wide-panel-glint { animation:gen-wide-panel-glint 8s ease-in-out infinite; }
+    @keyframes gen-wide-panel-glint {
+      0%, 10% { transform:translate(4px,-4px); opacity:0; }
+      28% { opacity:.55; }
+      58% { opacity:.34; }
+      78%, 100% { transform:translate(-32px,12px); opacity:0; }
+    }
     .wide-house-path {
       fill:none; stroke:#c7b9a2; stroke-width:5.4px; stroke-linecap:round;
       filter:drop-shadow(0 0 1px #cbb8a0);
@@ -6191,9 +6212,9 @@ ${gridStyles}
     }
     :host([data-look="3d"]) .screen[data-gen-wide] .gauge .unit { fill:#dbe8f4; font-size:9px; transform:translateY(4px); }
     .screen[data-gen-wide] .gauge :is(.scale, .hud-track, .hud-glow, .hud-edge, .hud-fill, .a3-sun) { display:none; }
-    /* The landscape already includes the sun or moon. Keep only the panel and its stand from this tile. */
+    /* The landscape supplies the sky. Trace past the tile's baked-in sun and moon on the left. */
     .screen[data-gen-wide] [data-obj3d="sun"] {
-      clip-path:polygon(25% 0, 100% 0, 100% 100%, 0 100%, 0 29%, 25% 29%);
+      clip-path:polygon(31% 0, 100% 0, 100% 100%, 0 100%, 0 48%, 13% 43%, 20% 34%, 25.5% 27%, 30% 18%);
       transform-box:fill-box; transform-origin:center; transform:scaleX(-1);
     }
     .screen[data-gen-wide] [data-gauge="hybrid_inverter_power"] .inverter-label { transform:translateY(12px); }
@@ -6201,7 +6222,7 @@ ${gridStyles}
     .screen[data-gen-wide] [data-gauge="pv_power"] { --wide-accent:#ffce7e; }
     :host([data-look="3d"]) .screen[data-gen-wide] [data-gauge="pv_power"] .value { transform:translateY(-12px); }
     :host([data-look="3d"]) .screen[data-gen-wide] [data-gauge="pv_power"] .unit { transform:translate(38px,-22px); }
-    :host([data-night]) .wide-deye-logo { filter:brightness(1.28); }
+    :host([data-night]) .wide-deye-logo { filter:brightness(0) invert(1) drop-shadow(0 .35px .45px #162a44); }
     .screen[data-gen-wide] [data-gauge="grid_power"] { --wide-accent:#8bd4ff; }
     .screen[data-gen-wide] [data-gauge="hybrid_inverter_power"] { --wide-accent:#96efba; }
     .screen[data-gen-wide] [data-gauge="grid_inverter_power"] { --wide-accent:#9ce2ee; }
@@ -6259,7 +6280,19 @@ ${gridStyles}
               <stop offset="0" stop-color="#102033" stop-opacity=".46"/>
               <stop offset=".46" stop-color="#102033" stop-opacity=".18"/>
               <stop offset="1" stop-color="#0d1c29" stop-opacity=".62"/>
-            </linearGradient>` : ""}
+            </linearGradient>
+            <radialGradient id="gen-wide-moon-light" gradientUnits="userSpaceOnUse" cx="607" cy="44" r="26">
+              <stop offset=".24" stop-color="#a5a5a5"/>
+              <stop offset="1" stop-color="#fff"/>
+            </radialGradient>
+            <mask id="gen-wide-moon-shade">
+              <rect width="800" height="460" fill="url(#gen-wide-moon-light)"/>
+            </mask>
+            <radialGradient id="gen-wide-panel-reflection">
+              <stop stop-color="#fff9e7" stop-opacity=".93"/>
+              <stop offset=".4" stop-color="#e6f2ff" stop-opacity=".54"/>
+              <stop offset="1" stop-color="#d8ebff" stop-opacity="0"/>
+            </radialGradient>` : ""}
             <linearGradient id="deye-lcd-arc" gradientUnits="userSpaceOnUse" x1="-43" y1="12" x2="37" y2="20">
               <stop offset="0" stop-color="#3adb36"/><stop offset=".24" stop-color="#26a73b"/>
               <stop offset=".48" stop-color="#6e9133"/><stop offset=".66" stop-color="#a89131"/>
@@ -6351,7 +6384,7 @@ ${gridStyles}
             <rect width="800" height="460" fill="#131f2c"/>
             <image class="wide-landscape" width="800" height="460" preserveAspectRatio="xMidYMid slice"/>
             <path class="wide-house-path" d="M630 389 Q632 395 635 402"/>
-            <rect width="800" height="460" fill="url(#gen-wide-shade)"/>
+            <rect class="wide-landscape-shade" width="800" height="460" fill="url(#gen-wide-shade)"/>
           </g>` : ""}
           <g class="look3d-only scene3d" aria-hidden="true">
             <image class="scene3d-bg" x="0" y="0" width="400" height="268" preserveAspectRatio="xMidYMid slice" data-scene3d/>
@@ -6532,6 +6565,10 @@ ${gridStyles}
       this.microGroup = select("[data-micro]");
       this.microPower = select("[data-micro-power]");
       this.cardName = select("[data-card-name]");
+      this.wideLandscape = select(".wide-landscape");
+      this.wideLandscape?.addEventListener("error", () => {
+        if (this.afternoon3d) this.missing3d(this.wideLandscape);
+      });
       onActivate(this.generatorGroup, () => this.openDetails("generator_power"));
       onActivate(this.microGroup, () => this.openDetails("micro_power"));
       this.panel = select("[data-bp]");
@@ -7176,9 +7213,10 @@ ${gridStyles}
         : this.t(parts.weekday, weekdays[parts.weekday]);
       this.weekday.setAttribute("lang", this.t("en", "uk"));
       if (this.gridInverter) {
-        const afternoon = Number(parts.hour) >= 13;
+        const hour = Number(parts.hour);
+        const afternoon = hour >= (this.wide ? 12 : 13);
         const month = Number(parts.month);
-        this.toggleAttribute("data-heating-evening", afternoon && (month >= 11 || month <= 2));
+        this.toggleAttribute("data-heating-evening", hour >= 13 && (month >= 11 || month <= 2));
         if (this.clockAfternoon !== afternoon) {
           this.clockAfternoon = afternoon;
           this.update3d();
@@ -8599,14 +8637,15 @@ ${gridStyles}
       const night = this.hassData?.states?.["sun.sun"]?.state === "below_horizon";
       const scene = this.dataset.scene === "scene";
       const outage = Boolean(this.gridOff3d);
-      const afternoon = scene && this.gridInverter && !night && this.clockAfternoon && !this.missingAfternoon3d;
+      const afternoon = (scene || this.wide) && this.gridInverter && !night && this.clockAfternoon && !this.missingAfternoon3d;
       if (!force && this.night3d === night && this.scene3d === scene && this.outage3d === outage && this.afternoon3d === afternoon) return;
       this.night3d = night;
       this.scene3d = scene;
       this.outage3d = outage;
       this.afternoon3d = afternoon;
       this.toggleAttribute("data-night", night);
-      if (this.wide) this.screen.querySelector(".wide-landscape").setAttribute("href", asset3d(`gen-wide-${night ? "night" : "day"}`));
+      const time = night ? "night" : afternoon ? "afternoon" : "day";
+      this.wideLandscape?.setAttribute("href", asset3d(`gen-wide-${time}`));
       if (scene && this.gridInverter) {
         const flowers = this.screen.querySelector(".gen-scene-flowers:not([href])");
         flowers?.setAttribute("href", asset3d("gen-scene-flowers"));
@@ -8623,7 +8662,6 @@ ${gridStyles}
         }
         // 0.8.37 · No grid: the scene and the grid picture show the repair crew at the poles.
         if (image.hasAttribute("data-scene3d")) {
-          const time = night ? "night" : afternoon ? "afternoon" : "day";
           const sceneName = this.gridInverter ? `gen-scene_${time}` : `scene_${time}_summer${outage ? "_outage" : ""}`;
           image.setAttribute("href", asset3d(sceneName));
         }
@@ -8637,7 +8675,7 @@ ${gridStyles}
     missing3d(image) {
       if (this.missing3dFiles || this.dataset.look !== "3d") return;
       const file = image.getAttribute("href")?.split("?")[0].split("/").at(-1);
-      if (file === "3d-gen-scene_afternoon.webp") {
+      if (file === "3d-gen-scene_afternoon.webp" || file === "3d-gen-wide-afternoon.webp") {
         this.missingAfternoon3d = true;
         this.update3d();
         return;
@@ -8984,6 +9022,55 @@ ${gridStyles}
       this.attachShadow({ mode:"open" });
       this.shadowRoot.innerHTML = '<style>:host { display:block; min-width:0; }</style>';
       this.card = document.createElement(`${wideCardTag}-landscape`);
+    }
+
+    connectedCallback() {
+      // A Panel view has one card. Picker previews and cards in sections keep using their container's width.
+      let panel;
+      let viewContainer;
+      let scrollport;
+      for (let node = this; node; node = node.assignedSlot ?? node.parentElement ?? node.getRootNode().host) {
+        if (node.localName === "hui-card-options") return;
+        if (node.localName === "hui-panel-view") panel ??= node;
+        if (node.localName === "hui-view-container") viewContainer ??= node;
+        if (node !== this && node !== document.scrollingElement && /^(auto|scroll)$/.test(getComputedStyle(node).overflowY)) {
+          scrollport ??= node;
+        }
+      }
+      if (!panel) return;
+
+      const viewport = window.visualViewport;
+      const viewBox = this.card.screen.viewBox.baseVal;
+      this.fitPanel = () => {
+        const top = this.getBoundingClientRect().top + (scrollport ?? document.scrollingElement).scrollTop;
+        let bottom = document.documentElement.clientHeight;
+        // Keep native pinch zoom available. The visual viewport also reports mobile browser chrome changes.
+        if (viewport?.scale === 1) bottom = Math.min(bottom, viewport.height);
+        if (scrollport) {
+          bottom = Math.min(bottom, scrollport.getBoundingClientRect().top + scrollport.clientTop + scrollport.clientHeight);
+        }
+        const inset = viewContainer ? parseFloat(getComputedStyle(viewContainer).paddingBottom) : 0;
+        const width = Math.max(0, Math.floor((bottom - top - inset - 2) * viewBox.width / viewBox.height));
+        this.style.setProperty("--gen-wide-fit-width", `${width}px`);
+      };
+      this.fitPanel();
+      window.addEventListener("resize", this.fitPanel);
+      viewport?.addEventListener("resize", this.fitPanel);
+      if (typeof ResizeObserver === "function") {
+        this.panelObserver = new ResizeObserver(this.fitPanel);
+        for (const element of new Set([panel, viewContainer, scrollport])) {
+          if (element) this.panelObserver.observe(element, { box:"border-box" });
+        }
+      }
+    }
+
+    disconnectedCallback() {
+      if (!this.fitPanel) return;
+      window.removeEventListener("resize", this.fitPanel);
+      window.visualViewport?.removeEventListener("resize", this.fitPanel);
+      this.panelObserver?.disconnect();
+      this.fitPanel = undefined;
+      this.style.removeProperty("--gen-wide-fit-width");
     }
 
     setConfig(config) {
