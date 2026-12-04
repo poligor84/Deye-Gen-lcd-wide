@@ -11,7 +11,7 @@
 
   const classicCardTag = "deye-lcd-tehnika-original";
   const cardName = "Deye-Gen-lcd-wide";
-  const currentVersion = "0.1.8";
+  const currentVersion = "0.1.9";
   const version = `${cardName} ${currentVersion}`;
   const models = [3, 5, 6, 8, 10, 12, 15, 20, 30, 80, 160];
   const defaultModel = 8;
@@ -800,23 +800,36 @@
   const wideWireLayout = [
     { name:"solar", from:[153, 199], bendX:214, to:[143, 321] },
     { name:"grid", from:wideGridFrom, bends:wideGridBends, to:wideGridTo, outagePoint:[575, 184], particles:false },
-    { name:"battery", from:[489, 261], bends:[[446, 261], [446, 332]], to:[143, 332] },
+    { name:"battery", from:[489, 261], bends:[[446, 261], [446, 296], [230, 296], [230, 332]], to:[143, 332] },
     { name:"load", from:[489, 232], via:[324, 232], to:[324, 209] },
     { name:"gen-battery", from:[143, 345], bendX:205, to:[307, 367] },
     { name:"gen-battery-left", from:[143, 345], bendX:205, to:[252, 367], hidden:true },
     { name:"gen-makeskyblue", from:[365, 367], via:[346.5, 367], to:[328, 367], hidden:true },
     { name:"gen-home", from:[539, 253], bends:[[552, 253], [552, 352]], to:[605, 352] },
+    { name:"gen-home-backup", from:[143, 332], bends:[[230, 332], [230, 293], [566, 293], [566, 352]], to:[605, 352] },
     { name:"gen-micro", from:[436, 188], via:[436, 211], to:[489, 211], hidden:true },
   ];
   function wideTransmissionLine() {
     return `<g class="wide-transmission" aria-hidden="true">
       ${[...wideTowers].reverse().map(({ x, ground, width, height, opacity }) =>
         `<ellipse cx="${x + width*.16}" cy="${ground-1}" rx="${width*.58}" ry="${width*.092}" fill="#122131" fill-opacity=".28" filter="url(#deye-3d-soft)"/>
-        <image class="wide-tower" href="${asset3d("wide-lattice-pylon")}" x="${x - width / 2}" y="${ground - height}" width="${width}" height="${height}" opacity="${opacity}"/>`).join("")}
+        <image class="wide-tower"${x === wideTowers[0].x ? ' id="gen-wide-near-tower"' : ""} href="${asset3d("wide-lattice-pylon")}" x="${x - width / 2}" y="${ground - height}" width="${width}" height="${height}" opacity="${opacity}"/>`).join("")}
       ${poleWires("wide_tower_", wideTowerWires, (x, y) => [x, y], .62, wideGridContinuations)}
-      <g class="wide-tower-repair">
-        <image href="${asset3d("gen-grid-repair")}" x="659" y="148" width="38" height="32"/>
-        ${beacon3d([679, 166], .85)}
+      <g class="wide-worklight">
+        <path class="wide-worklight-beam" d="M682 128 Q658 124 622 118 Q620 99 636 81 Q658 105 682 128Z"
+          fill="url(#gen-wide-worklight-beam)" filter="url(#gen-wide-worklight-soft)"/>
+        <g mask="url(#gen-wide-worklight-mask)">
+          <use class="wide-worklight-pole" href="#gen-wide-near-tower"/>
+        </g>
+      </g>
+      <g class="wide-tower-repair" transform="translate(691 211) scale(3)">
+        <image href="${asset3d("wide-grid-repair")}" x="-16" y="-32" width="32" height="32"/>
+        ${beacon3d([10.2, -14.95], .85)}
+      </g>
+      <g class="wide-worklight" transform="translate(682 128) rotate(27)">
+        <ellipse rx="4.3" ry="2.7" fill="#ffdf92" opacity=".48" filter="url(#deye-3d-soft)"/>
+        <rect x="-1.8" y="-1.2" width="3.6" height="2.4" rx=".6" fill="#453c33"/>
+        <rect x="-2.1" y="-.78" width="1.7" height="1.56" rx=".4" fill="#fff5d0"/>
       </g>
     </g>`;
   }
@@ -1182,6 +1195,7 @@
       <circle class="classic-only dot backward" r="2.8"><animateMotion dur="2s" path="${path}" repeatCount="indefinite" calcMode="linear" keyTimes="0;1" keyPoints="1;0"/></circle>
       ${particles ? '<g class="technika-only flow-layer" aria-hidden="true"></g>' : ""}
       ${gridInverter ? arrows + sceneFlowArrows(points) : ""}
+      ${name === "gen-home-backup" ? `<text class="wide-backup-label" x="398" y="285">Backup</text>` : ""}
       ${name === "grid" ? `<g class="grid-outage" role="img" aria-label="Мережу від’єднано"${outagePoint ? ` transform="translate(${outagePoint[0] - 259} ${outagePoint[1] - 108.5})"` : ""}>
         <g class="outage-legacy">
           <text x="259" y="77">Off grid</text>
@@ -3285,7 +3299,8 @@
     :is(
       .screen[data-grid-inverter]:has(> [data-wire="solar"][data-flow="off"]) > [data-gauge="pv_power"],
       .screen[data-grid-inverter]:has(> [data-wire="grid"][data-flow="off"]) > [data-gauge="grid_power"],
-      .screen[data-grid-inverter]:has(> [data-wire="battery"][data-flow="off"]) > [data-gauge="hybrid_inverter_power"],
+      .screen[data-grid-inverter]:not([data-gen-wide]):has(> [data-wire="battery"][data-flow="off"]) > [data-gauge="hybrid_inverter_power"],
+      .screen[data-gen-wide] > [data-gauge="hybrid_inverter_power"]:not([data-active]),
       .screen[data-grid-inverter]:has(> [data-wire="load"][data-flow="off"]) > [data-gauge="grid_inverter_power"]
     ) :is(.gauge-backdrop, .track, .fill, .fill-gloss, .hud-track, .hud-edge, .hud-glow, .hud-fill, .scale, .value, .unit) { display:none; }
     [data-gauge="grid_inverter_power"] .value[data-unavailable],
@@ -6184,7 +6199,14 @@ ${gridStyles}
     .screen [data-open-about]:focus-visible .wide-rsha-hit { stroke:#dff6ff; stroke-width:1.5; }
     .screen[data-gen-wide] [data-gauge="grid_power"] .sep3d, .wide-tower-repair { display:none; }
     :host([data-grid-off]) .screen[data-gen-wide] .wide-tower-repair { display:inline; }
+    .wide-tower-repair image { filter:drop-shadow(.5px 1.2px 1px #08180c9c); }
+    :host([data-night]) .wide-tower-repair image {
+      filter:brightness(.76) saturate(.78) drop-shadow(.5px 1.2px 1px #071519bd);
+    }
     .wide-transmission { pointer-events:none; }
+    .wide-worklight { display:none; }
+    :host([data-night][data-grid-off]) .wide-worklight { display:inline; }
+    .wide-worklight-pole { filter:brightness(2.2) sepia(.3); }
     .wide-transmission .wide-tower {
       filter:drop-shadow(1px 3px 2px #10202a72);
     }
@@ -6237,7 +6259,19 @@ ${gridStyles}
       stroke:#a6d3ec; stroke-width:1; stroke-dasharray:3 4; stroke-linecap:round; opacity:.82;
     }
     :host(.gen-wide-landscape) .screen[data-gen-wide] [data-wire="solar"] > .wire-track { stroke:#ffd283; }
-    :host(.gen-wide-landscape) .screen[data-gen-wide] [data-disconnected] > .wire-track { opacity:.36; }
+    .screen[data-gen-wide] [data-disconnected] > :is(.wire-track, .gen-wire-outline),
+    .screen[data-gen-wide][data-grid-connection="off"] .wide-grid-branch { display:none; }
+    .screen[data-gen-wide] .wire[data-disconnected] .grid-outage { display:none; }
+    :host(.gen-wide-landscape[data-look="3d"]) .screen[data-gen-wide][data-grid-connection="off"] .wire[data-wire="gen-home-backup"] > .wire-track {
+      stroke:#7df2c8; stroke-width:1.35; opacity:.95;
+    }
+    .screen[data-gen-wide] [data-wire="gen-home-backup"] .flow-layer {
+      --flow:#7df2c8; --flow-body:#bafce1; --flow-edge:#448c77;
+    }
+    .wide-backup-label {
+      fill:#bafce1; font-size:9px; font-weight:700; text-anchor:middle;
+      paint-order:stroke; stroke:#102922; stroke-width:2px; pointer-events:none;
+    }
     :host(.gen-wide-landscape) .screen[data-gen-wide] :is(.technika-arrow, .classic-only.arrow) { display:none; }
     :host(.gen-wide-landscape) .screen[data-gen-wide] .gen-scene-arrows { display:inline; fill:#d9efff; stroke:#193043; stroke-width:1; }
     :host([data-motion="on"]) .screen[data-gen-wide] .beacon3d { animation:gen-repair-beacon 2.8s ease-out infinite; }
@@ -6288,6 +6322,22 @@ ${gridStyles}
             </radialGradient>
             <mask id="gen-wide-moon-shade">
               <rect width="800" height="460" fill="url(#gen-wide-moon-light)"/>
+            </mask>
+            <linearGradient id="gen-wide-worklight-beam" gradientUnits="userSpaceOnUse" x1="682" y1="128" x2="625" y2="96">
+              <stop stop-color="#fff0c2" stop-opacity=".4"/>
+              <stop offset=".45" stop-color="#fbe0a8" stop-opacity=".2"/>
+              <stop offset="1" stop-color="#ffdc9e" stop-opacity="0"/>
+            </linearGradient>
+            <filter id="gen-wide-worklight-soft" x="-20%" y="-30%" width="140%" height="160%">
+              <feGaussianBlur stdDeviation="3"/>
+            </filter>
+            <radialGradient id="gen-wide-worklight-patch" gradientUnits="userSpaceOnUse" cx="646" cy="103" r="27">
+              <stop stop-color="#fff"/>
+              <stop offset=".4" stop-color="#fff" stop-opacity=".8"/>
+              <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+            </radialGradient>
+            <mask id="gen-wide-worklight-mask" maskUnits="userSpaceOnUse" x="618" y="75" width="56" height="56">
+              <rect x="618" y="75" width="56" height="56" fill="url(#gen-wide-worklight-patch)"/>
             </mask>
             <radialGradient id="gen-wide-panel-reflection">
               <stop stop-color="#fff9e7" stop-opacity=".93"/>
@@ -6455,8 +6505,8 @@ ${gridStyles}
           ${wide ? `<g transform="translate(312 94)">
             <g class="wide-rsha" aria-hidden="true">
               <image href="${asset3d("wide-rsha")}" x="174" y="109" width="54" height="71"/>
-              <circle cx="222" cy="118" r="3.5" fill="#2d3a40"/>
-              <circle class="wide-rsha-indicator" cx="222" cy="118" r="2.2"/>
+              <circle cx="222" cy="118" r="4.3" fill="#2d3a40"/>
+              <circle class="wide-rsha-indicator" cx="222" cy="118" r="3.1"/>
             </g>
             <g class="wide-old-status" aria-hidden="true">` : ""}
           <circle class="status" cx="202" cy="142" r="25" fill="${screenWhite}"/>
@@ -8902,6 +8952,7 @@ ${gridStyles}
       const connection = gridConnectionState(states[grid_connected], ...phaseVoltages);
       this.screen.dataset.gridConnection = connection;
       const gridOff = connection === "off";
+      const backupMode = this.wide && gridOff;
       this.toggleAttribute("data-grid-off", gridOff);
       this.gridOff3d = gridOff;
       this.update3d();
@@ -8919,8 +8970,8 @@ ${gridStyles}
       this.wires.grid.toggleAttribute("data-disconnected", gridOff);
       this.setFlow("solar", powers.pv_power > 0 ? powers.pv_power : null);
       this.setFlow("grid", gridOff ? null : grid);
-      this.setFlow("battery", signed(powers.hybrid_inverter_power, this.config.invert_hybrid_inverter !== true));
-      this.setFlow("load", signed(gridInverterPower, true), solisThreshold);
+      this.setFlow("battery", backupMode ? null : signed(powers.hybrid_inverter_power, this.config.invert_hybrid_inverter !== true));
+      this.setFlow("load", backupMode ? null : signed(gridInverterPower, true), solisThreshold);
       if (this.wide) {
         this.gauges.grid_inverter_power.element.toggleAttribute("hidden", !solisActive);
         this.solisVegetation.toggleAttribute("hidden", solisActive);
@@ -8963,11 +9014,12 @@ ${gridStyles}
       this.wires["gen-home"].toggleAttribute("hidden", useLeftHomeWire);
       this.wires["gen-home-left"]?.toggleAttribute("hidden", !useLeftHomeWire);
       this.wires["gen-micro"].toggleAttribute("hidden", !showMicro);
-      this.setFlow("gen-home", useLeftHomeWire ? null : homePower, 0);
+      this.setFlow("gen-home", useLeftHomeWire || backupMode ? null : homePower, 0);
+      if (this.wide) this.setFlow("gen-home-backup", backupMode && homePower > 0 ? homePower : null);
       if (!this.wide) this.setFlow("gen-home-left", useLeftHomeWire ? homePower : null, 0);
       const kw = this.t("kW", "кВт");
       const decimalSeparator = this.t(".", ",");
-      this.setFlow("gen-micro", microPower);
+      this.setFlow("gen-micro", backupMode ? null : microPower);
       if (showMicro) {
         if (!this.genMicroImage.hasAttribute("href")) {
           this.genMicroImage.setAttribute("href", this.wide ? asset3d("wide-microinverter") : genIconUrl("microinverter"));
