@@ -11,7 +11,7 @@
 
   const classicCardTag = "deye-lcd-tehnika-original";
   const cardName = "Deye-Gen-lcd-wide";
-  const currentVersion = "0.1.9";
+  const currentVersion = "0.1.10";
   const version = `${cardName} ${currentVersion}`;
   const models = [3, 5, 6, 8, 10, 12, 15, 20, 30, 80, 160];
   const defaultModel = 8;
@@ -823,7 +823,13 @@
         </g>
       </g>
       <g class="wide-tower-repair" transform="translate(691 211) scale(3)">
-        <image href="${asset3d("wide-grid-repair")}" x="-16" y="-32" width="32" height="32"/>
+        <image id="gen-wide-repair-truck" href="${asset3d("wide-grid-repair")}" x="-16" y="-32" width="32" height="32"/>
+        <g class="wide-worklight" mask="url(#gen-wide-basket-mask)">
+          <use class="wide-basket-highlight" href="#gen-wide-repair-truck"/>
+        </g>
+        <g class="wide-worklight" transform="translate(-16 -32) scale(${32 / 460})">
+          <path class="wide-basket-rails" d="M18 24 50 16 70 27 70 35 45 38 18 24V65M45 17V57M70 27V69M19 44 45 38 70 46M19 44 44 54"/>
+        </g>
         ${beacon3d([10.2, -14.95], .85)}
       </g>
       <g class="wide-worklight" transform="translate(682 128) rotate(27)">
@@ -6207,6 +6213,11 @@ ${gridStyles}
     .wide-worklight { display:none; }
     :host([data-night][data-grid-off]) .wide-worklight { display:inline; }
     .wide-worklight-pole { filter:brightness(2.2) sepia(.3); }
+    .wide-basket-highlight { filter:brightness(2.3) saturate(.85); }
+    .wide-basket-rails {
+      fill:none; stroke:#d6d2b9; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;
+      filter:drop-shadow(0 1px 1px #0b151b);
+    }
     .wide-transmission .wide-tower {
       filter:drop-shadow(1px 3px 2px #10202a72);
     }
@@ -6338,6 +6349,13 @@ ${gridStyles}
             </radialGradient>
             <mask id="gen-wide-worklight-mask" maskUnits="userSpaceOnUse" x="618" y="75" width="56" height="56">
               <rect x="618" y="75" width="56" height="56" fill="url(#gen-wide-worklight-patch)"/>
+            </mask>
+            <radialGradient id="gen-wide-basket-light">
+              <stop offset=".62" stop-color="#fff"/>
+              <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+            </radialGradient>
+            <mask id="gen-wide-basket-mask" maskUnits="userSpaceOnUse" x="-17" y="-32" width="9" height="8">
+              <ellipse cx="-13" cy="-29" rx="4" ry="4" fill="url(#gen-wide-basket-light)"/>
             </mask>
             <radialGradient id="gen-wide-panel-reflection">
               <stop stop-color="#fff9e7" stop-opacity=".93"/>
@@ -8852,6 +8870,7 @@ ${gridStyles}
       this.makeSkyBlueImage = this.makeSkyBlue.querySelector("image");
       this.makeSkyBluePower = this.makeSkyBlue.querySelector("[data-gen-makeskyblue-power]");
       if (wide) {
+        this.backupPowerLabel = this.wires["gen-home-backup"].querySelector(".wide-backup-label");
         this.solisVegetation = this.screen.querySelector("[data-wide-idle-solis]");
         this.microVegetation = this.screen.querySelector("[data-wide-idle-micro]");
         this.genHome.setAttribute("transform", "translate(665 355) scale(1.82)");
@@ -8902,6 +8921,7 @@ ${gridStyles}
         { key: "grid_voltage_b", label: "Напруга мережі — фаза B", english: "Grid voltage — phase B" },
         { key: "grid_voltage_c", label: "Напруга мережі — фаза C", english: "Grid voltage — phase C" },
         { key: "grid_connected", label: "Стан підключення до мережі", english: "Grid connection status", selector: { entity: { domain: "binary_sensor" } } },
+        { key: "backup_power", label: "Потужність резервного виходу", english: "Backup output power" },
         { key: "battery_power", label: "Потужність акумулятора", english: "Battery power" },
         { key: "micro_power", label: "Сенсор потужності мікроінвертора 1", english: "Microinverter power sensor 1" },
         { key: "micro_power_2", label: "Сенсор потужності мікроінвертора 2", english: "Microinverter power sensor 2" },
@@ -9015,10 +9035,17 @@ ${gridStyles}
       this.wires["gen-home-left"]?.toggleAttribute("hidden", !useLeftHomeWire);
       this.wires["gen-micro"].toggleAttribute("hidden", !showMicro);
       this.setFlow("gen-home", useLeftHomeWire || backupMode ? null : homePower, 0);
-      if (this.wide) this.setFlow("gen-home-backup", backupMode && homePower > 0 ? homePower : null);
       if (!this.wide) this.setFlow("gen-home-left", useLeftHomeWire ? homePower : null, 0);
       const kw = this.t("kW", "кВт");
       const decimalSeparator = this.t(".", ",");
+      if (this.wide) {
+        const backupSensor = this.config.backup_power;
+        const backupPower = backupSensor ? watts(states[backupSensor]) : homePower;
+        this.setFlow("gen-home-backup", backupMode && backupPower > 0 ? backupPower : null);
+        this.backupPowerLabel.textContent = backupSensor && backupPower >= flowThreshold
+          ? `Backup · ${formatPower(backupPower, false, decimalSeparator)} ${kw}`
+          : "Backup";
+      }
       this.setFlow("gen-micro", backupMode ? null : microPower);
       if (showMicro) {
         if (!this.genMicroImage.hasAttribute("href")) {
