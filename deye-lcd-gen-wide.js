@@ -11,7 +11,7 @@
 
   const classicCardTag = "deye-lcd-tehnika-original";
   const cardName = "Deye-Gen-lcd-wide";
-  const currentVersion = "0.1.5";
+  const currentVersion = "0.1.6";
   const version = `${cardName} ${currentVersion}`;
   const models = [3, 5, 6, 8, 10, 12, 15, 20, 30, 80, 160];
   const defaultModel = 8;
@@ -772,14 +772,15 @@
     { x:646, ground:179, height:122, opacity:1 },
     { x:705, ground:165, height:84, opacity:.9 },
     { x:750, ground:155, height:55, opacity:.79 },
-    { x:781, ground:151, height:35, opacity:.69 },
+    { x:781.67, ground:158.33, height:38.33, opacity:.737 },
   ].map(tower => ({ ...tower, width: tower.height * 334 / 903 }));
   const wideTowerWires = wideTowerAnchors.map(([x, y]) => {
     const points = [...wideTowers].reverse().map(tower =>
       [tower.x + (x - .5) * tower.width, tower.ground + (y - 1) * tower.height]);
     return [["M", ...points[0]], ...points.slice(1).map(([endX, endY], index) => {
       const [startX, startY] = points[index];
-      const sag = (startX - endX) * .24;
+      // The rightmost span turns toward the viewer, so its sag is more visible.
+      const sag = (startX - endX) * (index === 0 ? .273 : .24);
       return ["Q", (startX + endX) / 2, (startY + endY) / 2 + sag, endX, endY];
     })];
   });
@@ -796,7 +797,7 @@
     4: [["C", 622, 110, 624, wideGridJunction[1], ...wideGridJunction], ...wideGridTrunk],
   };
   const wideWireLayout = [
-    { name:"solar", from:[153, 199], bendX:214, to:[170, 321] },
+    { name:"solar", from:[153, 199], bendX:214, to:[143, 321] },
     { name:"grid", from:wideGridFrom, bends:wideGridBends, to:wideGridTo, outagePoint:[575, 184], particles:false },
     { name:"battery", from:[489, 261], bends:[[446, 261], [446, 332]], to:[143, 332] },
     { name:"load", from:[489, 232], via:[324, 232], to:[324, 209] },
@@ -6208,7 +6209,7 @@ ${gridStyles}
       paint-order:stroke; stroke:#0c1a27; stroke-width:1px;
     }
     :host([data-look="3d"]) .screen[data-gen-wide] .gauge .value {
-      fill:var(--wide-accent, #dceaf4); font-size:21px; font-weight:750;
+      fill:var(--wide-accent, #dceaf4); font-size:11.4px; font-weight:750;
     }
     :host([data-look="3d"]) .screen[data-gen-wide] .gauge .unit { fill:#dbe8f4; font-size:9px; transform:translateY(4px); }
     .screen[data-gen-wide] .gauge :is(.scale, .hud-track, .hud-glow, .hud-edge, .hud-fill, .a3-sun) { display:none; }
@@ -6221,7 +6222,7 @@ ${gridStyles}
     .screen[data-gen-wide] [data-gauge="grid_inverter_power"] .inverter-label { transform:translateY(10px); }
     .screen[data-gen-wide] [data-gauge="pv_power"] { --wide-accent:#ffce7e; }
     :host([data-look="3d"]) .screen[data-gen-wide] [data-gauge="pv_power"] .value { transform:translateY(-12px); }
-    :host([data-look="3d"]) .screen[data-gen-wide] [data-gauge="pv_power"] .unit { transform:translate(38px,-22px); }
+    :host([data-look="3d"]) .screen[data-gen-wide] [data-gauge="pv_power"] .unit { transform:translate(25px,-22px); }
     :host([data-night]) .wide-deye-logo { filter:brightness(0) invert(1) drop-shadow(0 .35px .45px #162a44); }
     .screen[data-gen-wide] [data-gauge="grid_power"] { --wide-accent:#8bd4ff; }
     .screen[data-gen-wide] [data-gauge="hybrid_inverter_power"] { --wide-accent:#96efba; }
@@ -6229,7 +6230,7 @@ ${gridStyles}
     :host([data-look="3d"]) .screen[data-gen-wide] [data-gauge="grid_inverter_power"] .value { transform:translate(-12px,-2px); }
     :host([data-look="3d"]) .screen[data-gen-wide] [data-gauge="grid_inverter_power"] .unit { transform:translate(-12px,1px); }
     :host(.gen-wide-landscape) .screen[data-gen-wide] :is(.gen-home-power, .gen-micro-power, .gen-battery-power, .gen-makeskyblue-power) {
-      fill:#c7e9ff; font-size:13px; font-weight:750; paint-order:stroke; stroke:#0c1a27; stroke-width:1.8px;
+      fill:#c7e9ff; font-size:7.2px; font-weight:750; paint-order:stroke; stroke:#0c1a27; stroke-width:1.1px;
     }
     .screen[data-gen-wide] .gen-micro .gen-micro-power { text-anchor:end; }
     :host(.gen-wide-landscape) .screen[data-gen-wide] .wire > .wire-track {
