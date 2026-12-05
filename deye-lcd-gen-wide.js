@@ -11,7 +11,7 @@
 
   const classicCardTag = "deye-lcd-tehnika-original";
   const cardName = "Deye-Gen-lcd-wide";
-  const currentVersion = "0.1.14";
+  const currentVersion = "0.1.15";
   const version = `${cardName} ${currentVersion}`;
   const models = [3, 5, 6, 8, 10, 12, 15, 20, 30, 80, 160];
   const defaultModel = 8;
@@ -839,6 +839,20 @@
         <rect x="-1.8" y="-1.2" width="3.6" height="2.4" rx=".6" fill="#453c33"/>
         <rect x="-2.1" y="-.78" width="1.7" height="1.56" rx=".4" fill="#fff5d0"/>
       </g>
+      <g class="wide-worklight wide-worker-light">
+        <path d="M619 178L631 151Q639 152 645 162Z" fill="url(#gen-wide-worker-beam)" filter="url(#gen-wide-worker-beam-soft)"/>
+        <g mask="url(#gen-wide-worker-light-mask)">
+          <use class="wide-worklight-pole" href="#gen-wide-near-tower"/>
+        </g>
+      </g>
+      <g class="wide-grid-worker">
+        <ellipse cx="610.5" cy="201" rx="6" ry="1.5" fill="#08180c" opacity=".52" filter="url(#deye-3d-soft)"/>
+        <g transform="translate(621 173) scale(-1 1)">
+          <image class="a3-day" href="${asset3d("wide-grid-worker-pointing")}" width="19" height="28"/>
+          <image class="wide-worklight" href="${asset3d("wide-grid-worker")}" width="19" height="28"/>
+        </g>
+      </g>
+      <circle class="wide-worklight wide-worker-light" cx="619" cy="178" r=".85" fill="#fff4c5"/>
     </g>`;
   }
   const poleWireNames = [0, 1, 2].flatMap(k => [`pole_tile_${k}`, `pole_scene_${k}`]);
@@ -6229,6 +6243,9 @@ ${gridStyles}
     .wide-deye-indicators { pointer-events:none; }
     .wide-deye-indicators circle { filter:drop-shadow(0 0 .85px var(--indicator-color)); }
     @media (prefers-reduced-motion: no-preference) {
+      :host([data-motion="on"]) .screen[data-gen-wide]:has(> [data-wire="gen-home-backup"][data-flow="forward"]) .wide-avr text {
+        animation:gen-wide-avr-backup 2.5s steps(1, end) infinite;
+      }
       :host([data-motion="on"]) .screen[data-gen-wide][data-grid-connection="on"] .wide-rsha-indicator {
         animation:gen-wide-grid-indicator 2.4s ease-in-out infinite;
       }
@@ -6238,6 +6255,9 @@ ${gridStyles}
     }
     .wide-deye-indicators circle:nth-child(2) { --indicator-delay:-1.6s; }
     .wide-deye-indicators circle:nth-child(3) { --indicator-delay:-.8s; }
+    @keyframes gen-wide-avr-backup {
+      80%, 100% { fill:#11212b; stroke:transparent; filter:none; }
+    }
     @keyframes gen-wide-grid-indicator {
       0%, 100% { opacity:.42; }
       50% { opacity:1; }
@@ -6247,10 +6267,10 @@ ${gridStyles}
       28%, 72% { opacity:.16; }
     }
     .screen [data-open-about]:focus-visible .wide-rsha-hit { stroke:#dff6ff; stroke-width:1.5; }
-    .screen[data-gen-wide] [data-gauge="grid_power"] .sep3d, .wide-tower-repair { display:none; }
-    :host([data-grid-off]) .screen[data-gen-wide] .wide-tower-repair { display:inline; }
-    .wide-tower-repair image { filter:drop-shadow(.5px 1.2px 1px #08180c9c); }
-    :host([data-night]) .wide-tower-repair image {
+    .screen[data-gen-wide] [data-gauge="grid_power"] .sep3d, .wide-tower-repair, .wide-grid-worker { display:none; }
+    :host([data-grid-off]) .screen[data-gen-wide] :is(.wide-tower-repair, .wide-grid-worker) { display:inline; }
+    :is(.wide-tower-repair, .wide-grid-worker) image { filter:drop-shadow(.5px 1.2px 1px #08180c9c); }
+    :host([data-night]) :is(.wide-tower-repair, .wide-grid-worker) image {
       filter:brightness(.76) saturate(.78) drop-shadow(.5px 1.2px 1px #071519bd);
     }
     .wide-transmission { pointer-events:none; }
@@ -6458,6 +6478,21 @@ ${gridStyles}
             </radialGradient>
             <mask id="gen-wide-worklight-mask" maskUnits="userSpaceOnUse" x="618" y="75" width="56" height="56">
               <rect x="618" y="75" width="56" height="56" fill="url(#gen-wide-worklight-patch)"/>
+            </mask>
+            <linearGradient id="gen-wide-worker-beam" gradientUnits="userSpaceOnUse" x1="619" y1="178" x2="638" y2="157">
+              <stop stop-color="#fff5d1" stop-opacity=".75"/>
+              <stop offset=".5" stop-color="#ffe3ae" stop-opacity=".34"/>
+              <stop offset="1" stop-color="#ffe3ae" stop-opacity="0"/>
+            </linearGradient>
+            <filter id="gen-wide-worker-beam-soft" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="1.15"/>
+            </filter>
+            <radialGradient id="gen-wide-worker-light-patch" gradientUnits="userSpaceOnUse" cx="638" cy="157" r="14">
+              <stop stop-color="#fff" stop-opacity=".75"/>
+              <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+            </radialGradient>
+            <mask id="gen-wide-worker-light-mask" maskUnits="userSpaceOnUse" x="624" y="143" width="28" height="28">
+              <rect x="624" y="143" width="28" height="28" fill="url(#gen-wide-worker-light-patch)"/>
             </mask>
             <radialGradient id="gen-wide-basket-light">
               <stop offset=".62" stop-color="#fff"/>
@@ -9047,6 +9082,7 @@ ${gridStyles}
         { key: "grid_voltage_c", label: "Напруга мережі — фаза C", english: "Grid voltage — phase C" },
         { key: "grid_connected", label: "Стан підключення до мережі", english: "Grid connection status", selector: { entity: { domain: "binary_sensor" } } },
         { key: "backup_power", label: "Потужність резервного виходу", english: "Backup output power" },
+        { key: "invert_backup_home_power", label: "Змінити знак потужності будинку під час Backup", english: "Invert home power during Backup", selector: { boolean: {} } },
         { key: "battery_power", label: "Потужність акумулятора", english: "Battery power" },
         { key: "micro_power", label: "Сенсор потужності мікроінвертора 1", english: "Microinverter power sensor 1" },
         { key: "micro_power_2", label: "Сенсор потужності мікроінвертора 2", english: "Microinverter power sensor 2" },
@@ -9165,10 +9201,15 @@ ${gridStyles}
       if (!this.wide) this.setFlow("gen-home-left", useLeftHomeWire ? homePower : null, 0);
       const kw = this.t("kW", "кВт");
       const decimalSeparator = this.t(".", ",");
+      let displayedHomePower = homePower;
       if (this.wide) {
         const backupSensor = this.config.backup_power;
-        const backupPower = backupSensor ? watts(states[backupSensor]) : homePower;
-        this.setFlow("gen-home-backup", backupMode && backupPower > 0 ? backupPower : null);
+        const invertBackupHome = this.config.invert_backup_home_power === true;
+        const backupPower = backupSensor ? watts(states[backupSensor])
+          : invertBackupHome && homePower !== null ? Math.abs(homePower) : homePower;
+        const backupActive = backupMode && backupPower >= flowThreshold;
+        this.setFlow("gen-home-backup", backupActive ? backupPower : null);
+        displayedHomePower = signed(homePower, backupActive && invertBackupHome);
         this.backupPowerLabel.textContent = backupSensor && backupPower >= flowThreshold
           ? `Backup · ${formatPower(backupPower, false, decimalSeparator)} ${kw}`
           : "Backup";
@@ -9184,7 +9225,7 @@ ${gridStyles}
         const limit = this.wide ? 62 : 43;
         if (this.genMicroPower.getComputedTextLength?.() > limit) this.genMicroPower.setAttribute("textLength", limit);
       }
-      const homeReading = homePower === null ? (this.wide ? "" : "—") : `${formatPower(homePower, false, decimalSeparator)} ${kw}`;
+      const homeReading = displayedHomePower === null ? (this.wide ? "" : "—") : `${formatPower(displayedHomePower, false, decimalSeparator)} ${kw}`;
       this.genHomePower.textContent = homeReading;
       this.genHomePower.toggleAttribute("data-zero-power", homePower === 0);
       this.genHomePower.removeAttribute("textLength");
