@@ -11,7 +11,7 @@
 
   const classicCardTag = "deye-lcd-tehnika-original";
   const cardName = "Deye-Gen-lcd-wide";
-  const currentVersion = "0.1.12";
+  const currentVersion = "0.1.13";
   const version = `${cardName} ${currentVersion}`;
   const models = [3, 5, 6, 8, 10, 12, 15, 20, 30, 80, 160];
   const defaultModel = 8;
@@ -6204,13 +6204,20 @@ ${gridStyles}
       pointer-events:none;
     }
     :host([data-night]) .wide-rsha image { filter:brightness(.74) saturate(.84); }
-    .wide-avr { display:none; }
-    .screen[data-gen-wide]:has(> [data-wire="gen-home-backup"][data-flow="forward"]) .wide-avr { display:inline; }
     :host([data-night]) .wide-avr image { filter:brightness(.82) saturate(.84); }
     .wide-avr text { fill:#11212b; font-size:7.4px; font-weight:800; text-anchor:middle; }
     .wide-rsha-indicator {
       fill:var(--grid-ring-color, #9aa7a0);
       filter:drop-shadow(0 0 2px var(--grid-ring-color, #9aa7a0));
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      :host([data-motion="on"]) .screen[data-gen-wide][data-grid-connection="on"] .wide-rsha-indicator {
+        animation:gen-wide-grid-indicator 2.4s ease-in-out infinite;
+      }
+    }
+    @keyframes gen-wide-grid-indicator {
+      0%, 100% { opacity:.42; }
+      50% { opacity:1; }
     }
     .screen [data-open-about]:focus-visible .wide-rsha-hit { stroke:#dff6ff; stroke-width:1.5; }
     .screen[data-gen-wide] [data-gauge="grid_power"] .sep3d, .wide-tower-repair { display:none; }
