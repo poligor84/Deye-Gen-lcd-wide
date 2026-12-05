@@ -11,7 +11,7 @@
 
   const classicCardTag = "deye-lcd-tehnika-original";
   const cardName = "Deye-Gen-lcd-wide";
-  const currentVersion = "0.1.15";
+  const currentVersion = "0.1.16";
   const version = `${cardName} ${currentVersion}`;
   const models = [3, 5, 6, 8, 10, 12, 15, 20, 30, 80, 160];
   const defaultModel = 8;
@@ -1276,11 +1276,13 @@
     </g>`;
   }
 
-  function genHomeMarkup() {
+  function genHomeMarkup(wide) {
     const label = pair("Home", "Будинок");
     return `<g class="gen-home" transform="translate(202 71)" data-gen-home>
       ${gen2dIcon("house", 78.648, -39.324)}
       <image class="gen-icon-fallback" x="-39.324" y="-39.324" width="78.648" height="78.648" href="${picture3d("house", false)}" data-gen-picture="house" aria-hidden="true"/>
+      ${wide ? `<image class="wide-house-asleep" x="-39.324" y="-39.324" width="78.648" height="78.648"
+        href="${asset3d("wide-house-night-sleep")}" aria-hidden="true"/>` : ""}
       <g class="gen-house-smoke scene3d-anim" aria-hidden="true">${smoke3d(14, -28, false)}</g>
       <text class="gen-home-label" x="42" y="0" ${textAttributes(label)}>Будинок</text>
       <text class="gen-home-power" x="34" y="40" text-anchor="end" lengthAdjust="spacingAndGlyphs" data-gen-home-power>—</text>
@@ -6193,6 +6195,9 @@ ${gridStyles}
       background:var(--gen-wide-ground);
     }
     .wide-landscape { opacity:.96; }
+    :host([data-wide-winter]:not([data-night])) .wide-landscape { filter:brightness(1.045); }
+    .wide-stars { display:none; }
+    :host([data-night]:not([data-wide-evening])) .wide-stars { display:inline; }
     .wide-vegetation { pointer-events:none; filter:drop-shadow(1px 1.2px 1.3px #16251270); }
     :host([data-night]) .wide-vegetation {
       filter:brightness(.67) saturate(.76) hue-rotate(16deg) drop-shadow(1px 1.2px 1.3px #06131990);
@@ -6223,6 +6228,17 @@ ${gridStyles}
     }
     .wide-house-path-texture { filter:brightness(.76); }
     :host([data-night]) .wide-house-path-texture { transform:translateY(6px); }
+    .wide-house-asleep { display:none; pointer-events:none; }
+    :host([data-night][data-wide-house-asleep]) .wide-house-asleep { display:inline; }
+    :host([data-wide-winter]:not([data-night])) .screen[data-gen-wide] .gauge :is(.value, .unit) {
+      paint-order:stroke; stroke:#20354b; stroke-width:1.25px; stroke-linejoin:round;
+    }
+    :host([data-wide-winter]:not([data-night])) .wire:not([data-disconnected]) > .gen-wire-outline {
+      display:inline; fill:none; stroke:#364a61; stroke-width:2px; stroke-dasharray:3 4; stroke-linecap:round;
+    }
+    :host([data-wide-winter][data-night]) .wide-vegetation {
+      filter:brightness(.6) saturate(.6) drop-shadow(1px 1.2px 1.3px #06131990);
+    }
     .screen[data-gen-wide] .wide-old-status { display:none; }
     .wide-rsha, .wide-avr {
       filter:drop-shadow(2px 4px 3px #051421a0);
@@ -6596,11 +6612,21 @@ ${gridStyles}
           ${wide ? `<g aria-hidden="true">
             <rect width="800" height="460" fill="#131f2c"/>
             <image id="gen-wide-landscape-image" class="wide-landscape" width="800" height="460" preserveAspectRatio="xMidYMid slice"/>
-            <g hidden>
-              <image class="wide-vegetation" data-wide-idle-solis x="218" y="131" width="145" height="114"/>
-              <image class="wide-vegetation" href="${asset3d("wide-idle-shrubs")}" x="273" y="210" width="40" height="30"/>
+            <g class="wide-stars" fill="none" stroke="#e3efff" stroke-linecap="round" pointer-events="none">
+              <path stroke-width="1" opacity=".57"
+                d="M35 64h.02 M56 17h.02 M72 101h.02 M106 42h.02 M131 66h.02 M153 13h.02 M167 36h.02 M180 51h.02 M199 86h.02 M232 16h.02 M247 61h.02 M272 91h.02 M295 34h.02 M311 14h.02 M343 61h.02 M371 16h.02 M401 74h.02 M426 57h.02 M449 9h.02 M472 72h.02 M500 23h.02 M520 83h.02 M543 45h.02 M564 14h.02 M583 81h.02 M621 11h.02 M645 27h.02 M669 13h.02 M697 41h.02 M705 78h.02 M748 60h.02 M768 16h.02 M787 68h.02"/>
+              <path stroke-width="1.5" opacity=".83"
+                d="M78 56h.02 M207 28h.02 M308 68h.02 M397 16h.02 M513 59h.02 M639 69h.02 M782 24h.02"/>
+              <path stroke="#98c6ff" stroke-width="4" opacity=".38" filter="url(#deye-3d-soft)"
+                d="M124 21h.02 M256 44h.02 M460 59h.02 M553 24h.02 M718 20h.02"/>
+              <path stroke="#f4f8ff" stroke-width="1.85"
+                d="M124 21h.02 M256 44h.02 M460 59h.02 M553 24h.02 M718 20h.02"/>
             </g>
-            <image class="wide-vegetation" data-wide-idle-micro x="393" y="147" width="76" height="58" hidden/>
+            <g hidden>
+              <image class="wide-vegetation" data-wide-idle-solis data-wide-vegetation="trees" x="218" y="131" width="145" height="114"/>
+              <image class="wide-vegetation" data-wide-vegetation="shrubs" x="273" y="210" width="40" height="30"/>
+            </g>
+            <image class="wide-vegetation" data-wide-idle-micro data-wide-vegetation="shrubs" x="393" y="147" width="76" height="58" hidden/>
             <rect class="wide-landscape-shade" width="800" height="460" fill="url(#gen-wide-shade)"/>
           </g>` : ""}
           <g class="look3d-only scene3d" aria-hidden="true">
@@ -6696,7 +6722,7 @@ ${gridStyles}
           ${wide ? "</g>" : ""}
           ${wide ? wideTransmissionLine() : ""}
           ${layout.map(item => gauge(item, gridInverter)).join("")}
-          ${gridInverter ? genHomeMarkup() + genMicroMarkup() + genBatteryMarkup() + makeSkyBlueMarkup() : ""}
+          ${gridInverter ? genHomeMarkup(wide) + genMicroMarkup() + genBatteryMarkup() + makeSkyBlueMarkup() : ""}
           ${wide ? `<g class="wide-house-path" mask="url(#gen-wide-house-path-mask)" aria-hidden="true">
             <!-- Sample gravel from the current backdrop and align it with the entrance path. -->
             <g transform="translate(623 395) matrix(-.46 .89 1.55 .43 0 0) translate(-575 -403)">
@@ -6794,8 +6820,12 @@ ${gridStyles}
       this.microPower = select("[data-micro-power]");
       this.cardName = select("[data-card-name]");
       this.wideLandscape = select(".wide-landscape");
+      if (wide) {
+        this.wideHouseImage = select('[data-gen-picture="house"]');
+        this.wideBatteryImage = select('[data-gen-picture="battery"]');
+      }
       this.wideLandscape?.addEventListener("error", () => {
-        if (this.afternoon3d) this.missing3d(this.wideLandscape);
+        if (this.time3d === "afternoon") this.missing3d(this.wideLandscape);
       });
       onActivate(this.generatorGroup, () => this.openDetails("generator_power"));
       onActivate(this.microGroup, () => this.openDetails("micro_power"));
@@ -7444,9 +7474,21 @@ ${gridStyles}
         const hour = Number(parts.hour);
         const afternoon = hour >= (this.wide ? 12 : 13);
         const month = Number(parts.month);
+        const winter = this.wide && (month === 12 || month <= 2);
+        let widePhase = null;
+        if (this.wide) {
+          const minutes = hour * 60 + Number(parts.minute);
+          const nightStart = winter ? 22 * 60 + 30 : 23 * 60;
+          const nightEnd = (winter ? 5 : 4) * 60;
+          if (minutes >= nightStart || minutes < nightEnd) widePhase = "night";
+          else if (winter && hour >= 17) widePhase = "evening";
+          this.toggleAttribute("data-wide-house-asleep", widePhase === "night");
+        }
         this.toggleAttribute("data-heating-evening", hour >= 13 && (month >= 11 || month <= 2));
-        if (this.clockAfternoon !== afternoon) {
+        if (this.clockAfternoon !== afternoon || this.clockWinter !== winter || this.clockWidePhase !== widePhase) {
           this.clockAfternoon = afternoon;
+          this.clockWinter = winter;
+          this.clockWidePhase = widePhase;
           this.update3d();
         }
       }
@@ -8863,20 +8905,33 @@ ${gridStyles}
     }
 
     update3d(force = false) {
-      // Day or night follows sun.sun. The GEN scene also follows the card's clock in daylight.
+      // Wide uses the seasonal clock schedule. Other scenes use sun.sun for night.
       if (this.dataset.look !== "3d") return;
-      const night = this.hassData?.states?.["sun.sun"]?.state === "below_horizon";
+      const night = this.wide ? this.clockWidePhase === "night" : this.hassData?.states?.["sun.sun"]?.state === "below_horizon";
+      const evening = this.wide && this.clockWidePhase === "evening";
+      const dark = night || evening;
       const scene = this.dataset.scene === "scene";
       const outage = Boolean(this.gridOff3d);
-      const afternoon = (scene || this.wide) && this.gridInverter && !night && this.clockAfternoon && !this.missingAfternoon3d;
-      if (!force && this.night3d === night && this.scene3d === scene && this.outage3d === outage && this.afternoon3d === afternoon) return;
-      this.night3d = night;
+      const winter = Boolean(this.clockWinter);
+      const afternoon = (scene || this.wide) && this.gridInverter && !dark && this.clockAfternoon && !this.missingAfternoon3d;
+      const time = night ? "night" : evening ? "evening" : afternoon ? "afternoon" : "day";
+      if (!force && this.time3d === time && this.scene3d === scene && this.outage3d === outage && this.winter3d === winter) return;
+      this.time3d = time;
       this.scene3d = scene;
       this.outage3d = outage;
-      this.afternoon3d = afternoon;
-      this.toggleAttribute("data-night", night);
-      const time = night ? "night" : afternoon ? "afternoon" : "day";
-      this.wideLandscape?.setAttribute("href", asset3d(`gen-wide-${time}`));
+      this.winter3d = winter;
+      this.toggleAttribute("data-night", dark);
+      this.toggleAttribute("data-wide-evening", evening);
+      this.toggleAttribute("data-wide-winter", winter);
+      const light = dark ? "night" : "day";
+      this.wideLandscape?.setAttribute("href", asset3d(`gen-wide-${winter ? "winter-" : ""}${time}`));
+      this.wideHouseImage?.setAttribute("href", winter ? asset3d(`wide-house-winter-${light}`) : picture3d("house", dark));
+      this.wideBatteryImage?.setAttribute("href", picture3d("battery", dark));
+      if (this.wide) {
+        for (const image of this.screen.querySelectorAll("[data-wide-vegetation]")) {
+          image.setAttribute("href", asset3d(`wide-idle-${winter ? "winter-" : ""}${image.dataset.wideVegetation}`));
+        }
+      }
       if (scene && this.gridInverter) {
         const flowers = this.screen.querySelector(".gen-scene-flowers:not([href])");
         flowers?.setAttribute("href", asset3d("gen-scene-flowers"));
@@ -8897,9 +8952,9 @@ ${gridStyles}
           image.setAttribute("href", asset3d(sceneName));
         }
         else if (this.wide && image.dataset.obj3d === "gen-grid-inverter") image.setAttribute("href", asset3d("wide-solis-s5-gc"));
-        else if (this.wide && image.dataset.obj3d === "sun") image.setAttribute("href", asset3d(`wide-solar-${night ? "night" : "day"}`));
-        else if (image.dataset.obj3d === "grid" && outage) image.setAttribute("href", asset3d(`grid_${night ? "night" : "day"}_summer_outage`));
-        else if (image.dataset.obj3d) image.setAttribute("href", picture3d(image.dataset.obj3d, night));
+        else if (this.wide && image.dataset.obj3d === "sun") image.setAttribute("href", asset3d(`wide-solar-${winter ? "winter-" : ""}${light}`));
+        else if (image.dataset.obj3d === "grid" && outage) image.setAttribute("href", asset3d(`grid_${light}_summer_outage`));
+        else if (image.dataset.obj3d) image.setAttribute("href", picture3d(image.dataset.obj3d, dark));
         else if (!image.getAttribute("href")) image.setAttribute("href", asset3d(image.dataset.src3d));
       }
     }
@@ -8907,7 +8962,7 @@ ${gridStyles}
     missing3d(image) {
       if (this.missing3dFiles || this.dataset.look !== "3d") return;
       const file = image.getAttribute("href")?.split("?")[0].split("/").at(-1);
-      if (file === "3d-gen-scene_afternoon.webp" || file === "3d-gen-wide-afternoon.webp") {
+      if (file === "3d-gen-scene_afternoon.webp" || file === "3d-gen-wide-afternoon.webp" || file === "3d-gen-wide-winter-afternoon.webp") {
         this.missingAfternoon3d = true;
         this.update3d();
         return;
@@ -9015,7 +9070,7 @@ ${gridStyles}
       super(wide ? wideGaugeLayout : gridInverterLayout, wide);
       this.gridRepairImage = this.screen.querySelector("[data-grid-repair]");
       const battery = this.shadowRoot.querySelector("[data-gen-battery]");
-      this.genPictures = this.screen.querySelectorAll("[data-gen-picture]");
+      this.genPictures = wide ? [] : this.screen.querySelectorAll("[data-gen-picture]");
       this.genHome = this.screen.querySelector("[data-gen-home]");
       this.genHomeLabel = this.genHome.querySelector(".gen-home-label");
       this.genHomePower = this.genHome.querySelector("[data-gen-home-power]");
@@ -9157,9 +9212,6 @@ ${gridStyles}
         this.gauges.grid_inverter_power.element.toggleAttribute("hidden", !solisActive);
         this.gauges.grid_inverter_power.element.toggleAttribute("data-generating", gridInverterPower > 0);
         this.solisVegetation.parentElement.toggleAttribute("hidden", solisActive);
-        if (!solisActive && !this.solisVegetation.hasAttribute("href")) {
-          this.solisVegetation.setAttribute("href", asset3d("wide-idle-trees"));
-        }
       }
       const batteryPower = signed(watts(states[this.config.battery_power]), this.config.invert_battery === true);
       const batteryCharge = states[this.config.battery_soc];
@@ -9184,9 +9236,6 @@ ${gridStyles}
       if (this.wide) {
         this.microVegetation.toggleAttribute("hidden", showMicro);
         this.genMicro.toggleAttribute("data-generating", microPower > 0);
-        if (!showMicro && !this.microVegetation.hasAttribute("href")) {
-          this.microVegetation.setAttribute("href", asset3d("wide-idle-shrubs"));
-        }
       }
       const centeredLabel = this.wide || showMicro;
       if (!this.wide) this.genHome.setAttribute("transform", `translate(${showMicro ? 166 : 202} 71)`);
