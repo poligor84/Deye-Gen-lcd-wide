@@ -11,7 +11,7 @@
 
   const classicCardTag = "deye-lcd-tehnika-original";
   const cardName = "Deye-Gen-lcd-wide";
-  const currentVersion = "0.1.16";
+  const currentVersion = "0.1.17";
   const version = `${cardName} ${currentVersion}`;
   const models = [3, 5, 6, 8, 10, 12, 15, 20, 30, 80, 160];
   const defaultModel = 8;
@@ -6197,7 +6197,7 @@ ${gridStyles}
     .wide-landscape { opacity:.96; }
     :host([data-wide-winter]:not([data-night])) .wide-landscape { filter:brightness(1.045); }
     .wide-stars { display:none; }
-    :host([data-night]:not([data-wide-evening])) .wide-stars { display:inline; }
+    :host([data-night]) .wide-stars { display:inline; }
     .wide-vegetation { pointer-events:none; filter:drop-shadow(1px 1.2px 1.3px #16251270); }
     :host([data-night]) .wide-vegetation {
       filter:brightness(.67) saturate(.76) hue-rotate(16deg) drop-shadow(1px 1.2px 1.3px #06131990);
@@ -6237,8 +6237,9 @@ ${gridStyles}
       display:inline; fill:none; stroke:#364a61; stroke-width:2px; stroke-dasharray:3 4; stroke-linecap:round;
     }
     :host([data-wide-winter][data-night]) .wide-vegetation {
-      filter:brightness(.6) saturate(.6) drop-shadow(1px 1.2px 1.3px #06131990);
+      filter:brightness(var(--winter-vegetation-brightness, .6)) saturate(.6) drop-shadow(1px 1.2px 1.3px #06131990);
     }
+    .wide-vegetation[data-wide-vegetation="shrubs"] { --winter-vegetation-brightness:.82; }
     .screen[data-gen-wide] .wide-old-status { display:none; }
     .wide-rsha, .wide-avr {
       filter:drop-shadow(2px 4px 3px #051421a0);
@@ -8921,7 +8922,6 @@ ${gridStyles}
       this.outage3d = outage;
       this.winter3d = winter;
       this.toggleAttribute("data-night", dark);
-      this.toggleAttribute("data-wide-evening", evening);
       this.toggleAttribute("data-wide-winter", winter);
       const light = dark ? "night" : "day";
       this.wideLandscape?.setAttribute("href", asset3d(`gen-wide-${winter ? "winter-" : ""}${time}`));
