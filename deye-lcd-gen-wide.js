@@ -11,7 +11,7 @@
 
   const classicCardTag = "deye-lcd-tehnika-original";
   const cardName = "Deye-Gen-lcd-wide";
-  const currentVersion = "0.1.11";
+  const currentVersion = "0.1.12";
   const version = `${cardName} ${currentVersion}`;
   const models = [3, 5, 6, 8, 10, 12, 15, 20, 30, 80, 160];
   const defaultModel = 8;
@@ -6281,6 +6281,10 @@ ${gridStyles}
       stroke:#a6d3ec; stroke-width:1; stroke-dasharray:3 4; stroke-linecap:round; opacity:.82;
     }
     :host(.gen-wide-landscape) .screen[data-gen-wide] [data-wire="solar"] > .wire-track { stroke:#ffd283; }
+    /* Keep these connections drawn even when their power readings do not animate a flow. */
+    .screen[data-gen-wide] .wire[data-flow="off"]:not([hidden], [data-disconnected]):is(
+      [data-wire="grid"], [data-wire="gen-battery"], [data-wire="gen-battery-left"]
+    ) { display:inline; }
     .screen[data-gen-wide] [data-disconnected] > :is(.wire-track, .gen-wire-outline),
     .screen[data-gen-wide][data-grid-connection="off"] .wide-grid-branch { display:none; }
     .screen[data-gen-wide] .wire[data-disconnected] .grid-outage { display:none; }
@@ -6290,6 +6294,16 @@ ${gridStyles}
     .screen[data-gen-wide] [data-wire="gen-home-backup"] .flow-layer {
       --flow:#7df2c8; --flow-body:#bafce1; --flow-edge:#448c77;
     }
+    .screen[data-gen-wide] .flow-layer[data-level="1"] { --flow:#9ee8ff; }
+    .screen[data-gen-wide] [data-wire="solar"] .flow-layer[data-level="1"] { --flow:#ffda80; }
+    .screen[data-gen-wide] [data-wire="gen-home-backup"] .flow-layer[data-level="1"] { --flow:#7df2c8; }
+    .screen[data-gen-wide] .flow-layer[data-level="1"] :is(.flow-glow-halo, .flow-tail-glow, .flow-spark) { display:inline; }
+    .screen[data-gen-wide] .flow-layer .flow-core {
+      r:2px; stroke:#142636; stroke-width:.55; filter:drop-shadow(0 0 1.1px var(--flow));
+    }
+    .screen[data-gen-wide] .flow-layer .particle-body { fill:#f6ffef; }
+    .screen[data-gen-wide] .flow-layer .flow-tail-glow { stroke-width:3.7; opacity:.46; }
+    .screen[data-gen-wide] .flow-layer .flow-tail:not(.flow-tail-glow) { stroke-width:2.45; }
     .wide-backup-label {
       fill:#bafce1; font-size:9px; font-weight:700; text-anchor:middle;
       paint-order:stroke; stroke:#102922; stroke-width:2px; pointer-events:none;
