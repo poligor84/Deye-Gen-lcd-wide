@@ -11,7 +11,7 @@
 
   const classicCardTag = "deye-lcd-tehnika-original";
   const cardName = "Deye-Gen-lcd-wide";
-  const currentVersion = "0.1.10";
+  const currentVersion = "0.1.11";
   const version = `${cardName} ${currentVersion}`;
   const models = [3, 5, 6, 8, 10, 12, 15, 20, 30, 80, 160];
   const defaultModel = 8;
@@ -765,9 +765,9 @@
   ];
   // Conductor clamps, measured on the cropped 334 × 903 pylon render.
   const wideTowerAnchors = [
-    [.1711, .1842], [.8289, .2074],
-    [.0805, .3166], [.9195, .3462],
-    [.1297, .4616], [.8703, .4877],
+    [.164, .185], [.835, .210],
+    [.079, .317], [.925, .347],
+    [.127, .462], [.877, .489],
   ];
   const wideTowers = [
     { x:646, ground:179, height:122, opacity:1 },
@@ -806,7 +806,7 @@
     { name:"gen-battery-left", from:[143, 345], bendX:205, to:[252, 367], hidden:true },
     { name:"gen-makeskyblue", from:[365, 367], via:[346.5, 367], to:[328, 367], hidden:true },
     { name:"gen-home", from:[539, 253], bends:[[552, 253], [552, 352]], to:[605, 352] },
-    { name:"gen-home-backup", from:[143, 332], bends:[[230, 332], [230, 293], [566, 293], [566, 352]], to:[605, 352] },
+    { name:"gen-home-backup", from:[143, 332], bends:[[230, 332], [230, 301], [566, 301], [566, 352]], to:[605, 352] },
     { name:"gen-micro", from:[436, 188], via:[436, 211], to:[489, 211], hidden:true },
   ];
   function wideTransmissionLine() {
@@ -1201,7 +1201,7 @@
       <circle class="classic-only dot backward" r="2.8"><animateMotion dur="2s" path="${path}" repeatCount="indefinite" calcMode="linear" keyTimes="0;1" keyPoints="1;0"/></circle>
       ${particles ? '<g class="technika-only flow-layer" aria-hidden="true"></g>' : ""}
       ${gridInverter ? arrows + sceneFlowArrows(points) : ""}
-      ${name === "gen-home-backup" ? `<text class="wide-backup-label" x="398" y="285">Backup</text>` : ""}
+      ${name === "gen-home-backup" ? `<text class="wide-backup-label" x="398" y="293">Backup</text>` : ""}
       ${name === "grid" ? `<g class="grid-outage" role="img" aria-label="Мережу від’єднано"${outagePoint ? ` transform="translate(${outagePoint[0] - 259} ${outagePoint[1] - 108.5})"` : ""}>
         <g class="outage-legacy">
           <text x="259" y="77">Off grid</text>
@@ -6199,11 +6199,15 @@ ${gridStyles}
       stroke:#405b75; filter:drop-shadow(0 0 1px #3e5368);
     }
     .screen[data-gen-wide] .wide-old-status { display:none; }
-    .wide-rsha {
+    .wide-rsha, .wide-avr {
       filter:drop-shadow(2px 4px 3px #051421a0);
       pointer-events:none;
     }
     :host([data-night]) .wide-rsha image { filter:brightness(.74) saturate(.84); }
+    .wide-avr { display:none; }
+    .screen[data-gen-wide]:has(> [data-wire="gen-home-backup"][data-flow="forward"]) .wide-avr { display:inline; }
+    :host([data-night]) .wide-avr image { filter:brightness(.82) saturate(.84); }
+    .wide-avr text { fill:#11212b; font-size:7.4px; font-weight:800; text-anchor:middle; }
     .wide-rsha-indicator {
       fill:var(--grid-ring-color, #9aa7a0);
       filter:drop-shadow(0 0 2px var(--grid-ring-color, #9aa7a0));
@@ -6228,7 +6232,7 @@ ${gridStyles}
       filter:drop-shadow(1px 3px 2px #10202a72);
     }
     :host([data-night]) .wide-transmission .wide-tower {
-      filter:brightness(.67) saturate(.66) drop-shadow(0 3px 2px #0c1727);
+      filter:brightness(.94) saturate(.7) drop-shadow(0 3px 2px #0c1727);
     }
     :host([data-night]) .screen[data-gen-wide] [data-obj3d="gen-grid-inverter"] {
       filter:brightness(.70) saturate(.72) drop-shadow(0 4px 5px #05111890);
@@ -6247,6 +6251,7 @@ ${gridStyles}
     .screen[data-gen-wide] :is(.obj3d, .gen-icon-fallback, .gen-micro image, .gen-makeskyblue image) {
       filter:drop-shadow(0 4px 6px #05111890);
     }
+    .screen[data-gen-wide] [data-obj3d="sun"] { mask:url(#gen-wide-panel-ground); }
     :host(.gen-wide-landscape) .screen[data-gen-wide] :is(.top, .card-name) { fill:#edf5fd; }
     :host(.gen-wide-landscape) .screen[data-gen-wide] :is(.inverter-label, .gen-home-label, .gen-micro-label, .gen-battery-label, .gen-makeskyblue-label) {
       fill:#deeaf4; font-weight:650; font-size:10px; letter-spacing:.28px;
@@ -6367,7 +6372,22 @@ ${gridStyles}
               <stop stop-color="#fff9e7" stop-opacity=".93"/>
               <stop offset=".4" stop-color="#e6f2ff" stop-opacity=".54"/>
               <stop offset="1" stop-color="#d8ebff" stop-opacity="0"/>
-            </radialGradient>` : ""}
+            </radialGradient>
+            <radialGradient id="gen-wide-panel-grass" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1"
+              gradientTransform="translate(.50 .63) scale(.46 .22)">
+              <stop offset=".20" stop-color="#fff" stop-opacity=".86"/>
+              <stop offset=".55" stop-color="#fff" stop-opacity=".50"/>
+              <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+            </radialGradient>
+            <filter id="gen-wide-panel-ground-soft" filterUnits="userSpaceOnUse" x="-.1" y="-.1" width="1.2" height="1.2">
+              <feGaussianBlur stdDeviation=".018"/>
+            </filter>
+            <mask id="gen-wide-panel-ground" maskContentUnits="objectBoundingBox" style="mask-type:alpha">
+              <rect width="1" height="1" fill="url(#gen-wide-panel-grass)"/>
+              <!-- Keep the panel and feet opaque above the fading grass. -->
+              <path fill="#fff" filter="url(#gen-wide-panel-ground-soft)"
+                d="M-.06 -.06H1.06V.51L.86 .51 .85 .65H.76L.74 .55 .49 .66 .49 .80H.34L.33 .65 .28 .57 .28 .66H.17L.17 .42H-.06Z"/>
+            </mask>` : ""}
             <linearGradient id="deye-lcd-arc" gradientUnits="userSpaceOnUse" x1="-43" y1="12" x2="37" y2="20">
               <stop offset="0" stop-color="#3adb36"/><stop offset=".24" stop-color="#26a73b"/>
               <stop offset=".48" stop-color="#6e9133"/><stop offset=".66" stop-color="#a89131"/>
@@ -6531,6 +6551,10 @@ ${gridStyles}
               <image href="${asset3d("wide-rsha")}" x="174" y="109" width="54" height="71"/>
               <circle cx="222" cy="118" r="4.3" fill="#2d3a40"/>
               <circle class="wide-rsha-indicator" cx="222" cy="118" r="3.1"/>
+            </g>
+            <g class="wide-avr" role="img" aria-label="АВР">
+              <image href="${asset3d("wide-avr")}" x="187.5" y="187" width="27" height="35.5"/>
+              <text x="200.5" y="199">АВР</text>
             </g>
             <g class="wide-old-status" aria-hidden="true">` : ""}
           <circle class="status" cx="202" cy="142" r="25" fill="${screenWhite}"/>
