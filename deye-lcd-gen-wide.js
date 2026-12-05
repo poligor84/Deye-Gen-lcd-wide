@@ -11,7 +11,7 @@
 
   const classicCardTag = "deye-lcd-tehnika-original";
   const cardName = "Deye-Gen-lcd-wide";
-  const currentVersion = "0.1.13";
+  const currentVersion = "0.1.14";
   const version = `${cardName} ${currentVersion}`;
   const models = [3, 5, 6, 8, 10, 12, 15, 20, 30, 80, 160];
   const defaultModel = 8;
@@ -763,6 +763,8 @@
     [["M", 1357, 284], ["Q", 1282, 348, 1204, 306], ["Q", 1105, 350, 1010, 376]],
     [["M", 1375, 288], ["Q", 1300, 356, 1224, 304], ["Q", 1115, 365, 1010, 394]],
   ];
+  const wideTowerWireScale = .62;
+  const wideHorizonY = 142;
   // Conductor clamps, measured on the cropped 334 × 903 pylon render.
   const wideTowerAnchors = [
     [.164, .185], [.835, .210],
@@ -814,7 +816,7 @@
       ${[...wideTowers].reverse().map(({ x, ground, width, height, opacity }) =>
         `<ellipse cx="${x + width*.16}" cy="${ground-1}" rx="${width*.58}" ry="${width*.092}" fill="#122131" fill-opacity=".28" filter="url(#deye-3d-soft)"/>
         <image class="wide-tower"${x === wideTowers[0].x ? ' id="gen-wide-near-tower"' : ""} href="${asset3d("wide-lattice-pylon")}" x="${x - width / 2}" y="${ground - height}" width="${width}" height="${height}" opacity="${opacity}"/>`).join("")}
-      ${poleWires("wide_tower_", wideTowerWires, (x, y) => [x, y], .62, wideGridContinuations)}
+      ${poleWires("wide_tower_", wideTowerWires, (x, y) => [x, y], wideTowerWireScale, wideGridContinuations)}
       <g class="wide-worklight">
         <path class="wide-worklight-beam" d="M682 128 Q658 124 622 118 Q620 99 636 81 Q658 105 682 128Z"
           fill="url(#gen-wide-worklight-beam)" filter="url(#gen-wide-worklight-soft)"/>
@@ -1104,8 +1106,13 @@
         <g class="sep3d">
           ${icon === "house" ? alarmHalo3d([0, 18], 40, 13) : ""}
           <image class="obj3d" x="-37" y="-42" width="74" height="74" data-obj3d="${object3d[icon] ?? ""}"/>
-          ${icon === "hybrid" && zoom ? `<g transform="translate(-1 7) skewY(-5)">
+          ${icon === "hybrid" && zoom ? `<g transform="translate(-1 7) skewY(-8)">
             <image class="wide-deye-logo" href="${asset3d("wide-deye-logo")}" width="16" height="6.4"/>
+          </g>
+          <g class="wide-deye-indicators">
+            <circle cx="2.3" cy="-5.9" r=".92"/>
+            <circle cx="5.45" cy="-6.2" r=".92"/>
+            <circle cx="8.6" cy="-6.6" r=".92"/>
           </g>` : ""}
           ${icon === "house" ? alarmSiren3d([1.5, -30], 2.6) : ""}
           <g class="anim3d">${anim3d(icon, undefined, zoom !== undefined)}</g>
@@ -3675,7 +3682,7 @@
     :host([data-look="3d"][data-scene="scene"][data-night]) .screen[data-grid-inverter] .gen-scene-arrows path {
       fill:#ecf7c3; transform:scale(.72); stroke-width:1.55;
     }
-    :host([data-look="3d"][data-scene="separate"][data-night]) .screen[data-grid-inverter] .wire > .wire-track {
+    :host([data-look="3d"][data-scene="separate"][data-night]) .screen[data-grid-inverter]:not([data-gen-wide]) .wire > .wire-track {
       stroke:#d8e3ab; stroke-width:.85;
     }
     :host([data-look="3d"][data-scene="separate"][data-night]) .screen[data-grid-inverter] .wire .technika-arrow {
@@ -6161,6 +6168,7 @@ ${gridStyles}
     delete layer.dataset.level;
   }
 
+  const wideGeneratingWires = '[data-wire="solar"][data-flow="forward"], [data-wire="load"][data-flow="backward"], [data-wire="gen-micro"][data-flow="forward"]';
   const wideStyles = `
     :host(.gen-wide-landscape) { --gen-wide-ground:#101e2b; }
     :host(.gen-wide-landscape) ha-card {
@@ -6171,13 +6179,14 @@ ${gridStyles}
       background:var(--gen-wide-ground);
     }
     .wide-landscape { opacity:.96; }
-    .wide-vegetation { pointer-events:none; filter:saturate(.82) drop-shadow(1px 2px 2px #16251270); }
+    .wide-vegetation { pointer-events:none; filter:drop-shadow(1px 1.2px 1.3px #16251270); }
     :host([data-night]) .wide-vegetation {
-      filter:brightness(.47) saturate(.66) hue-rotate(16deg) drop-shadow(1px 2px 2px #06131990);
+      filter:brightness(.67) saturate(.76) hue-rotate(16deg) drop-shadow(1px 1.2px 1.3px #06131990);
     }
     :host([data-night]) .wide-landscape-shade { mask:url(#gen-wide-moon-shade); }
     :host(:not([data-night])) #gen-wide-shade stop:first-child { stop-opacity:.08; }
     :host(:not([data-night])) #gen-wide-shade stop:nth-child(2) { stop-opacity:.12; }
+    :host(:not([data-night])) #gen-wide-shade stop:last-child { stop-opacity:.18; }
     .screen[data-gen-wide] .gen-house-smoke { opacity:.95; }
     @media (prefers-reduced-motion: no-preference) {
       :host([data-night][data-heating-evening]:not([data-motion="off"])) .screen[data-gen-wide] .gen-home-label {
@@ -6191,13 +6200,15 @@ ${gridStyles}
       58% { opacity:.34; }
       78%, 100% { transform:translate(-32px,12px); opacity:0; }
     }
-    .wide-house-path {
-      fill:none; stroke:#c7b9a2; stroke-width:5.4px; stroke-linecap:round;
-      filter:drop-shadow(0 0 1px #cbb8a0);
+    .wide-house-path { pointer-events:none; }
+    :host([data-night]) .screen[data-gen-wide] {
+      --house-path-light:#e1ba89;
+      --house-path-light-opacity:.68;
+      --house-path-join-opacity:.20;
+      --house-path-fade-opacity:.04;
     }
-    :host([data-night]) .wide-house-path {
-      stroke:#405b75; filter:drop-shadow(0 0 1px #3e5368);
-    }
+    .wide-house-path-texture { filter:brightness(.76); }
+    :host([data-night]) .wide-house-path-texture { transform:translateY(6px); }
     .screen[data-gen-wide] .wide-old-status { display:none; }
     .wide-rsha, .wide-avr {
       filter:drop-shadow(2px 4px 3px #051421a0);
@@ -6206,18 +6217,34 @@ ${gridStyles}
     :host([data-night]) .wide-rsha image { filter:brightness(.74) saturate(.84); }
     :host([data-night]) .wide-avr image { filter:brightness(.82) saturate(.84); }
     .wide-avr text { fill:#11212b; font-size:7.4px; font-weight:800; text-anchor:middle; }
-    .wide-rsha-indicator {
-      fill:var(--grid-ring-color, #9aa7a0);
-      filter:drop-shadow(0 0 2px var(--grid-ring-color, #9aa7a0));
+    .screen[data-gen-wide]:has(> [data-wire="gen-home-backup"][data-flow="forward"]) .wide-avr text {
+      fill:#ff6262; paint-order:stroke; stroke:#501b20; stroke-width:1px;
+      filter:drop-shadow(0 0 .8px #ff5252);
     }
+    .wide-rsha-indicator, .wide-deye-indicators {
+      --indicator-color:var(--grid-ring-color, #9aa7a0);
+      fill:var(--indicator-color);
+    }
+    .wide-rsha-indicator { filter:drop-shadow(0 0 2px var(--indicator-color)); }
+    .wide-deye-indicators { pointer-events:none; }
+    .wide-deye-indicators circle { filter:drop-shadow(0 0 .85px var(--indicator-color)); }
     @media (prefers-reduced-motion: no-preference) {
       :host([data-motion="on"]) .screen[data-gen-wide][data-grid-connection="on"] .wide-rsha-indicator {
         animation:gen-wide-grid-indicator 2.4s ease-in-out infinite;
       }
+      :host([data-motion="on"]) .screen[data-gen-wide][data-grid-connection="on"] .wide-deye-indicators circle {
+        animation:gen-wide-deye-indicator 2.4s ease-in-out infinite var(--indicator-delay, 0s);
+      }
     }
+    .wide-deye-indicators circle:nth-child(2) { --indicator-delay:-1.6s; }
+    .wide-deye-indicators circle:nth-child(3) { --indicator-delay:-.8s; }
     @keyframes gen-wide-grid-indicator {
       0%, 100% { opacity:.42; }
       50% { opacity:1; }
+    }
+    @keyframes gen-wide-deye-indicator {
+      0%, 100% { opacity:1; }
+      28%, 72% { opacity:.16; }
     }
     .screen [data-open-about]:focus-visible .wide-rsha-hit { stroke:#dff6ff; stroke-width:1.5; }
     .screen[data-gen-wide] [data-gauge="grid_power"] .sep3d, .wide-tower-repair { display:none; }
@@ -6250,44 +6277,54 @@ ${gridStyles}
     :host([data-night]) .wide-transmission .pole-wire .wire-track {
       stroke:#8fa3b4 !important; opacity:.40;
     }
-    .wide-grid-branch { fill:none; stroke:#acccdd; stroke-width:1.1; stroke-linecap:round; opacity:.9; }
-    :host([data-night]) .wide-grid-branch { stroke:#b0d9ef; opacity:.74; }
+    .wide-grid-branch { fill:none; stroke:var(--wide-grid-accent, #acccdd); stroke-width:1.1; stroke-linecap:round; opacity:.9; }
+    :host([data-night]) .wide-grid-branch { stroke:var(--wide-grid-accent, #b0d9ef); opacity:.74; }
     .wide-grid-branch ~ .flow-layer { opacity:.82; }
-    .wide-transmission [data-flow="forward"] .flow-layer { --flow:#86d9ff !important; }
-    .wide-transmission [data-flow="backward"] .flow-layer { --flow:#89ffbf !important; }
     .screen[data-gen-wide] :is(.obj3d, .gen-icon-fallback, .gen-micro image, .gen-makeskyblue image) {
       filter:drop-shadow(0 4px 6px #05111890);
     }
-    .screen[data-gen-wide] [data-obj3d="sun"] { mask:url(#gen-wide-panel-ground); }
     :host(.gen-wide-landscape) .screen[data-gen-wide] :is(.top, .card-name) { fill:#edf5fd; }
     :host(.gen-wide-landscape) .screen[data-gen-wide] :is(.inverter-label, .gen-home-label, .gen-micro-label, .gen-battery-label, .gen-makeskyblue-label) {
       fill:#deeaf4; font-weight:650; font-size:10px; letter-spacing:.28px;
       paint-order:stroke; stroke:#0c1a27; stroke-width:1px;
     }
-    :host([data-look="3d"]) .screen[data-gen-wide] .gauge .value {
-      fill:var(--wide-accent, #dceaf4); font-size:11.4px; font-weight:750;
-    }
-    :host([data-look="3d"]) .screen[data-gen-wide] .gauge .unit { fill:#dbe8f4; font-size:9px; transform:translateY(4px); }
+    :host([data-look="3d"]) .screen[data-gen-wide] .gauge :is(.value, .unit) { fill:var(--wide-accent, #dceaf4); }
+    :host([data-look="3d"]) .screen[data-gen-wide] .gauge .value { font-size:11.4px; font-weight:750; }
+    :host([data-look="3d"]) .screen[data-gen-wide] .gauge .unit { font-size:9px; transform:translateY(4px); }
     .screen[data-gen-wide] .gauge :is(.scale, .hud-track, .hud-glow, .hud-edge, .hud-fill, .a3-sun) { display:none; }
     .screen[data-gen-wide] [data-gauge="hybrid_inverter_power"] .inverter-label { transform:translateY(12px); }
     .screen[data-gen-wide] [data-gauge="grid_inverter_power"] .inverter-label { transform:translateY(10px); }
-    .screen[data-gen-wide] [data-gauge="pv_power"] { --wide-accent:#ffce7e; }
+    .screen[data-gen-wide] { --wide-generation-accent:#ffce7e; }
+    .screen[data-gen-wide][data-grid-flow="import"] { --wide-grid-accent:#8bd4ff; }
+    .screen[data-gen-wide][data-grid-flow="export"] { --wide-grid-accent:var(--wide-generation-accent); }
+    .screen[data-gen-wide] [data-gauge="pv_power"] { --wide-accent:var(--wide-generation-accent); }
     :host([data-look="3d"]) .screen[data-gen-wide] [data-gauge="pv_power"] .value { transform:translateY(-12px); }
     :host([data-look="3d"]) .screen[data-gen-wide] [data-gauge="pv_power"] .unit { transform:translate(25px,-22px); }
     :host([data-night]) .wide-deye-logo { filter:brightness(0) invert(1) drop-shadow(0 .35px .45px #162a44); }
-    .screen[data-gen-wide] [data-gauge="grid_power"] { --wide-accent:#8bd4ff; }
+    .screen[data-gen-wide] [data-gauge="grid_power"] { --wide-accent:var(--wide-grid-accent, #8bd4ff); }
     .screen[data-gen-wide] [data-gauge="hybrid_inverter_power"] { --wide-accent:#96efba; }
     .screen[data-gen-wide] [data-gauge="grid_inverter_power"] { --wide-accent:#9ce2ee; }
+    .screen[data-gen-wide] [data-gauge="grid_inverter_power"][data-generating] { --wide-accent:var(--wide-generation-accent); }
     :host([data-look="3d"]) .screen[data-gen-wide] [data-gauge="grid_inverter_power"] .value { transform:translate(-12px,-2px); }
     :host([data-look="3d"]) .screen[data-gen-wide] [data-gauge="grid_inverter_power"] .unit { transform:translate(-12px,1px); }
     :host(.gen-wide-landscape) .screen[data-gen-wide] :is(.gen-home-power, .gen-micro-power, .gen-battery-power, .gen-makeskyblue-power) {
       fill:#c7e9ff; font-size:7.2px; font-weight:750; paint-order:stroke; stroke:#0c1a27; stroke-width:1.1px;
     }
     .screen[data-gen-wide] .gen-micro .gen-micro-power { text-anchor:end; }
-    :host(.gen-wide-landscape) .screen[data-gen-wide] .wire > .wire-track {
-      stroke:#a6d3ec; stroke-width:1; stroke-dasharray:3 4; stroke-linecap:round; opacity:.82;
+    :host(.gen-wide-landscape) .screen[data-gen-wide] .gen-micro[data-generating] .gen-micro-power {
+      fill:var(--wide-generation-accent);
     }
-    :host(.gen-wide-landscape) .screen[data-gen-wide] [data-wire="solar"] > .wire-track { stroke:#ffd283; }
+    :host(.gen-wide-landscape) .screen[data-gen-wide] .wire > .wire-track {
+      stroke:var(--wide-wire-color, #a6d3ec); stroke-width:1; stroke-dasharray:3 4; stroke-linecap:round; opacity:.82;
+    }
+    .screen[data-gen-wide] :is(${wideGeneratingWires}) {
+      --wide-wire-color:var(--wide-generation-accent);
+      --wide-arrow-color:var(--wide-generation-accent);
+    }
+    .screen[data-gen-wide] [data-wire="grid"] {
+      --wide-wire-color:var(--wide-grid-accent, #a6d3ec);
+      --wide-arrow-color:var(--wide-grid-accent, #d9efff);
+    }
     /* Keep these connections drawn even when their power readings do not animate a flow. */
     .screen[data-gen-wide] .wire[data-flow="off"]:not([hidden], [data-disconnected]):is(
       [data-wire="grid"], [data-wire="gen-battery"], [data-wire="gen-battery-left"]
@@ -6302,7 +6339,6 @@ ${gridStyles}
       --flow:#7df2c8; --flow-body:#bafce1; --flow-edge:#448c77;
     }
     .screen[data-gen-wide] .flow-layer[data-level="1"] { --flow:#9ee8ff; }
-    .screen[data-gen-wide] [data-wire="solar"] .flow-layer[data-level="1"] { --flow:#ffda80; }
     .screen[data-gen-wide] [data-wire="gen-home-backup"] .flow-layer[data-level="1"] { --flow:#7df2c8; }
     .screen[data-gen-wide] .flow-layer[data-level="1"] :is(.flow-glow-halo, .flow-tail-glow, .flow-spark) { display:inline; }
     .screen[data-gen-wide] .flow-layer .flow-core {
@@ -6311,12 +6347,37 @@ ${gridStyles}
     .screen[data-gen-wide] .flow-layer .particle-body { fill:#f6ffef; }
     .screen[data-gen-wide] .flow-layer .flow-tail-glow { stroke-width:3.7; opacity:.46; }
     .screen[data-gen-wide] .flow-layer .flow-tail:not(.flow-tail-glow) { stroke-width:2.45; }
+    .screen[data-gen-wide] :is(${wideGeneratingWires}) .flow-layer {
+      --flow:var(--wide-generation-accent); --flow-edge:#765118;
+    }
+    .screen[data-gen-wide] :is(${wideGeneratingWires}) .flow-layer :is(.flow-core, .particle-body) {
+      fill:var(--wide-generation-accent);
+    }
+    .screen[data-gen-wide] .wide-transmission .flow-layer {
+      --flow:var(--wide-grid-accent, #8bd4ff); --flow-edge:#203a67;
+    }
+    .screen[data-grid-flow="export"] .wide-transmission .flow-layer { --flow-edge:#765118; }
+    .screen[data-gen-wide] .wide-transmission .flow-layer :is(.flow-core, .particle-body) {
+      fill:var(--wide-sky-core, var(--wide-grid-accent, #8bd4ff));
+    }
+    :host(:not([data-night])) .wide-transmission [data-over-sky] {
+      --flow:#293d7d; --wide-sky-core:#b6f0ff;
+    }
+    :host(:not([data-night])) .wide-transmission [data-flow="backward"] [data-over-sky] {
+      --flow:#784019; --wide-sky-core:#ffe09a;
+    }
+    :host(:not([data-night])) .wide-transmission [data-over-sky] :is(.flow-core, .particle-body) {
+      stroke:var(--flow); stroke-width:1.15;
+    }
+    :host(:not([data-night])) .wide-transmission [data-over-sky] .particle-edge { fill:var(--flow); }
     .wide-backup-label {
       fill:#bafce1; font-size:9px; font-weight:700; text-anchor:middle;
       paint-order:stroke; stroke:#102922; stroke-width:2px; pointer-events:none;
     }
     :host(.gen-wide-landscape) .screen[data-gen-wide] :is(.technika-arrow, .classic-only.arrow) { display:none; }
-    :host(.gen-wide-landscape) .screen[data-gen-wide] .gen-scene-arrows { display:inline; fill:#d9efff; stroke:#193043; stroke-width:1; }
+    :host(.gen-wide-landscape) .screen[data-gen-wide] .gen-scene-arrows {
+      display:inline; fill:var(--wide-arrow-color, #d9efff); stroke:#193043; stroke-width:1;
+    }
     :host([data-motion="on"]) .screen[data-gen-wide] .beacon3d { animation:gen-repair-beacon 2.8s ease-out infinite; }
     @media (prefers-reduced-motion: reduce) {
       :host([data-motion="on"]) .screen[data-gen-wide] .beacon3d { animation:none; }
@@ -6359,6 +6420,22 @@ ${gridStyles}
               <stop offset=".46" stop-color="#102033" stop-opacity=".18"/>
               <stop offset="1" stop-color="#0d1c29" stop-opacity=".62"/>
             </linearGradient>
+            <linearGradient id="gen-wide-house-path-blend" gradientUnits="userSpaceOnUse" x1="628.5" y1="386" x2="620.5" y2="402">
+              <stop stop-color="#fff" stop-opacity="0"/>
+              <stop offset=".24" stop-color="#fff"/>
+              <stop offset=".43" stop-color="#fff"/>
+              <stop offset=".7" stop-color="#fff" stop-opacity="var(--house-path-join-opacity, .68)"/>
+              <stop offset=".88" stop-color="#fff" stop-opacity="var(--house-path-fade-opacity, .15)"/>
+              <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient id="gen-wide-house-path-light" gradientUnits="userSpaceOnUse" x1="627" y1="389" x2="624" y2="395">
+              <stop stop-color="var(--house-path-light, #e5d6be)" stop-opacity="var(--house-path-light-opacity, .55)"/>
+              <stop offset="1" stop-color="var(--house-path-light, #e5d6be)" stop-opacity="0"/>
+            </linearGradient>
+            <mask id="gen-wide-house-path-mask" maskUnits="userSpaceOnUse" x="609" y="382" width="29" height="24">
+              <path d="M621.8 385.2L634.1 392Q630.9 397 626 403L611.8 401.4Q615.3 393.2 621.8 385.2Z"
+                fill="url(#gen-wide-house-path-blend)" style="filter:blur(.55px)"/>
+            </mask>
             <radialGradient id="gen-wide-moon-light" gradientUnits="userSpaceOnUse" cx="607" cy="44" r="26">
               <stop offset=".24" stop-color="#a5a5a5"/>
               <stop offset="1" stop-color="#fff"/>
@@ -6393,22 +6470,7 @@ ${gridStyles}
               <stop stop-color="#fff9e7" stop-opacity=".93"/>
               <stop offset=".4" stop-color="#e6f2ff" stop-opacity=".54"/>
               <stop offset="1" stop-color="#d8ebff" stop-opacity="0"/>
-            </radialGradient>
-            <radialGradient id="gen-wide-panel-grass" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1"
-              gradientTransform="translate(.50 .63) scale(.46 .22)">
-              <stop offset=".20" stop-color="#fff" stop-opacity=".86"/>
-              <stop offset=".55" stop-color="#fff" stop-opacity=".50"/>
-              <stop offset="1" stop-color="#fff" stop-opacity="0"/>
-            </radialGradient>
-            <filter id="gen-wide-panel-ground-soft" filterUnits="userSpaceOnUse" x="-.1" y="-.1" width="1.2" height="1.2">
-              <feGaussianBlur stdDeviation=".018"/>
-            </filter>
-            <mask id="gen-wide-panel-ground" maskContentUnits="objectBoundingBox" style="mask-type:alpha">
-              <rect width="1" height="1" fill="url(#gen-wide-panel-grass)"/>
-              <!-- Keep the panel and feet opaque above the fading grass. -->
-              <path fill="#fff" filter="url(#gen-wide-panel-ground-soft)"
-                d="M-.06 -.06H1.06V.51L.86 .51 .85 .65H.76L.74 .55 .49 .66 .49 .80H.34L.33 .65 .28 .57 .28 .66H.17L.17 .42H-.06Z"/>
-            </mask>` : ""}
+            </radialGradient>` : ""}
             <linearGradient id="deye-lcd-arc" gradientUnits="userSpaceOnUse" x1="-43" y1="12" x2="37" y2="20">
               <stop offset="0" stop-color="#3adb36"/><stop offset=".24" stop-color="#26a73b"/>
               <stop offset=".48" stop-color="#6e9133"/><stop offset=".66" stop-color="#a89131"/>
@@ -6498,9 +6560,11 @@ ${gridStyles}
           </defs>
           ${wide ? `<g aria-hidden="true">
             <rect width="800" height="460" fill="#131f2c"/>
-            <image class="wide-landscape" width="800" height="460" preserveAspectRatio="xMidYMid slice"/>
-            <path class="wide-house-path" d="M630 389 Q632 395 635 402"/>
-            <image class="wide-vegetation" data-wide-idle-solis x="230" y="112" width="121" height="95" hidden/>
+            <image id="gen-wide-landscape-image" class="wide-landscape" width="800" height="460" preserveAspectRatio="xMidYMid slice"/>
+            <g hidden>
+              <image class="wide-vegetation" data-wide-idle-solis x="218" y="131" width="145" height="114"/>
+              <image class="wide-vegetation" href="${asset3d("wide-idle-shrubs")}" x="273" y="210" width="40" height="30"/>
+            </g>
             <image class="wide-vegetation" data-wide-idle-micro x="393" y="147" width="76" height="58" hidden/>
             <rect class="wide-landscape-shade" width="800" height="460" fill="url(#gen-wide-shade)"/>
           </g>` : ""}
@@ -6598,6 +6662,13 @@ ${gridStyles}
           ${wide ? wideTransmissionLine() : ""}
           ${layout.map(item => gauge(item, gridInverter)).join("")}
           ${gridInverter ? genHomeMarkup() + genMicroMarkup() + genBatteryMarkup() + makeSkyBlueMarkup() : ""}
+          ${wide ? `<g class="wide-house-path" mask="url(#gen-wide-house-path-mask)" aria-hidden="true">
+            <!-- Sample gravel from the current backdrop and align it with the entrance path. -->
+            <g transform="translate(623 395) matrix(-.46 .89 1.55 .43 0 0) translate(-575 -403)">
+              <use class="wide-house-path-texture" href="#gen-wide-landscape-image"/>
+            </g>
+            <rect x="609" y="382" width="29" height="24" fill="url(#gen-wide-house-path-light)"/>
+          </g>` : ""}
           ${generatorMarkup()}
           ${microMarkup()}
           <text class="card-name" x="${wide ? 518 : 202}" y="${wide ? 58 : 42}" text-anchor="middle" lengthAdjust="spacingAndGlyphs" data-card-name></text>
@@ -8484,11 +8555,13 @@ ${gridStyles}
         }
         const sign = direction === "forward" ? 1 : -1;
         const at = (distance) => track.getPointAtLength(Math.min(state.length, Math.max(0, distance)));
+        const crossesHorizon = this.wide && name.startsWith("wide_tower_");
         for (let index = 0; index < count; index++) {
           const node = layer.children[index];
           const t = (state.phase + index / count) % 1;
           const distance = state.length * (sign > 0 ? t : 1 - t);
           const point = at(distance);
+          if (crossesHorizon) node.toggleAttribute("data-over-sky", point.y * wideTowerWireScale < wideHorizonY);
           const alpha = Math.min(1, t * 7, (1 - t) * 7).toFixed(3);
           node.setAttribute("opacity", alpha);
           if (style === "packet") {
@@ -8512,6 +8585,7 @@ ${gridStyles}
             spark.x += spark.vx * dt; spark.y += spark.vy * dt;
             circle.setAttribute("cx", spark.x.toFixed(1)); circle.setAttribute("cy", spark.y.toFixed(1));
             circle.setAttribute("opacity", spark.life.toFixed(2));
+            if (crossesHorizon) circle.toggleAttribute("data-over-sky", spark.y * wideTowerWireScale < wideHorizonY);
           });
         }
       }
@@ -9045,7 +9119,8 @@ ${gridStyles}
       this.setFlow("load", backupMode ? null : signed(gridInverterPower, true), solisThreshold);
       if (this.wide) {
         this.gauges.grid_inverter_power.element.toggleAttribute("hidden", !solisActive);
-        this.solisVegetation.toggleAttribute("hidden", solisActive);
+        this.gauges.grid_inverter_power.element.toggleAttribute("data-generating", gridInverterPower > 0);
+        this.solisVegetation.parentElement.toggleAttribute("hidden", solisActive);
         if (!solisActive && !this.solisVegetation.hasAttribute("href")) {
           this.solisVegetation.setAttribute("href", asset3d("wide-idle-trees"));
         }
@@ -9072,6 +9147,7 @@ ${gridStyles}
       this.genMicro.toggleAttribute("hidden", !showMicro);
       if (this.wide) {
         this.microVegetation.toggleAttribute("hidden", showMicro);
+        this.genMicro.toggleAttribute("data-generating", microPower > 0);
         if (!showMicro && !this.microVegetation.hasAttribute("href")) {
           this.microVegetation.setAttribute("href", asset3d("wide-idle-shrubs"));
         }
