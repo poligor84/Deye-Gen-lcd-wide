@@ -11,7 +11,7 @@
 
   const classicCardTag = "deye-lcd-tehnika-original";
   const cardName = "Deye-Gen-lcd-wide";
-  const currentVersion = "0.1.17";
+  const currentVersion = "0.1.18";
   const version = `${cardName} ${currentVersion}`;
   const models = [3, 5, 6, 8, 10, 12, 15, 20, 30, 80, 160];
   const defaultModel = 8;
@@ -8952,7 +8952,10 @@ ${gridStyles}
           image.setAttribute("href", asset3d(sceneName));
         }
         else if (this.wide && image.dataset.obj3d === "gen-grid-inverter") image.setAttribute("href", asset3d("wide-solis-s5-gc"));
-        else if (this.wide && image.dataset.obj3d === "sun") image.setAttribute("href", asset3d(`wide-solar-${winter ? "winter-" : ""}${light}`));
+        else if (this.wide && image.dataset.obj3d === "sun") {
+          const panelLight = winter && evening ? "evening" : light;
+          image.setAttribute("href", asset3d(`wide-solar-${winter ? "winter-" : ""}${panelLight}`));
+        }
         else if (image.dataset.obj3d === "grid" && outage) image.setAttribute("href", asset3d(`grid_${light}_summer_outage`));
         else if (image.dataset.obj3d) image.setAttribute("href", picture3d(image.dataset.obj3d, dark));
         else if (!image.getAttribute("href")) image.setAttribute("href", asset3d(image.dataset.src3d));
