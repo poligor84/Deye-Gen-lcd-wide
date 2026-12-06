@@ -11,7 +11,7 @@
 
   const classicCardTag = "deye-lcd-tehnika-original";
   const cardName = "Deye-Gen-lcd-wide";
-  const currentVersion = "0.1.19";
+  const currentVersion = "0.1.20";
   const version = `${cardName} ${currentVersion}`;
   const models = [3, 5, 6, 8, 10, 12, 15, 20, 30, 80, 160];
   const defaultModel = 8;
