@@ -11,7 +11,7 @@
 
   const classicCardTag = "deye-lcd-tehnika-original";
   const cardName = "Deye-Gen-lcd-wide";
-  const currentVersion = "0.1.18";
+  const currentVersion = "0.1.19";
   const version = `${cardName} ${currentVersion}`;
   const models = [3, 5, 6, 8, 10, 12, 15, 20, 30, 80, 160];
   const defaultModel = 8;
@@ -22,7 +22,8 @@
   ];
   const manualAppearances = ["light", "dark"];
   const visualValues = { lcd_scene3d:["scene","separate"], lcd_motion:["on","off"], lcd_theme:["classic","technika","3d"], lcd_palette:["olive","graphite"],
-    lcd_appearance:["light","dark","auto"], lcd_auto_source:["ha","sun","device"], lcd_particles:["dot","glow","packet"] };
+    lcd_appearance:["light","dark","auto"], lcd_auto_source:["ha","sun","device"], lcd_particles:["dot","glow","packet"],
+    lcd_season_mode:["auto","manual"], lcd_manual_season:["summer","winter"] };
   /*
    * 0.8.33 · «Майстерня»: personal options ordered by the card's sponsors. They are not for everyone,
    * so every option is OFF by default and only switched on by the user in «Т» → «Майстерня».
@@ -6198,10 +6199,6 @@ ${gridStyles}
     :host([data-wide-winter]:not([data-night])) .wide-landscape { filter:brightness(1.045); }
     .wide-stars { display:none; }
     :host([data-night]) .wide-stars { display:inline; }
-    .wide-vegetation { pointer-events:none; filter:drop-shadow(1px 1.2px 1.3px #16251270); }
-    :host([data-night]) .wide-vegetation {
-      filter:brightness(.67) saturate(.76) hue-rotate(16deg) drop-shadow(1px 1.2px 1.3px #06131990);
-    }
     :host([data-night]) .wide-landscape-shade { mask:url(#gen-wide-moon-shade); }
     :host(:not([data-night])) #gen-wide-shade stop:first-child { stop-opacity:.08; }
     :host(:not([data-night])) #gen-wide-shade stop:nth-child(2) { stop-opacity:.12; }
@@ -6236,10 +6233,6 @@ ${gridStyles}
     :host([data-wide-winter]:not([data-night])) .wire:not([data-disconnected]) > .gen-wire-outline {
       display:inline; fill:none; stroke:#364a61; stroke-width:2px; stroke-dasharray:3 4; stroke-linecap:round;
     }
-    :host([data-wide-winter][data-night]) .wide-vegetation {
-      filter:brightness(var(--winter-vegetation-brightness, .6)) saturate(.6) drop-shadow(1px 1.2px 1.3px #06131990);
-    }
-    .wide-vegetation[data-wide-vegetation="shrubs"] { --winter-vegetation-brightness:.82; }
     .screen[data-gen-wide] .wide-old-status { display:none; }
     .wide-rsha, .wide-avr {
       filter:drop-shadow(2px 4px 3px #051421a0);
@@ -6623,11 +6616,6 @@ ${gridStyles}
               <path stroke="#f4f8ff" stroke-width="1.85"
                 d="M124 21h.02 M256 44h.02 M460 59h.02 M553 24h.02 M718 20h.02"/>
             </g>
-            <g hidden>
-              <image class="wide-vegetation" data-wide-idle-solis data-wide-vegetation="trees" x="218" y="131" width="145" height="114"/>
-              <image class="wide-vegetation" data-wide-vegetation="shrubs" x="273" y="210" width="40" height="30"/>
-            </g>
-            <image class="wide-vegetation" data-wide-idle-micro data-wide-vegetation="shrubs" x="393" y="147" width="76" height="58" hidden/>
             <rect class="wide-landscape-shade" width="800" height="460" fill="url(#gen-wide-shade)"/>
           </g>` : ""}
           <g class="look3d-only scene3d" aria-hidden="true">
@@ -7060,7 +7048,8 @@ ${gridStyles}
       this.dataset.palette = this.visualConfig().lcd_palette === "graphite" ? "graphite" : "olive";
       this.dataset.frame = storedFrame();
       this.updateAppearance(true);
-      this.update3d(true);
+      if (this.wide) this.updateClock(true);
+      else this.update3d(true);
       this.statusSurface.setAttribute("fill", technika ? "url(#deye-technika-status)" : screenWhite);
       this.scale = installedInverters(config).reduce((total, index) =>
         total + readModel(config[inverterField(index, "inverter_model")], this.inverterCount > 1), 0);
@@ -7244,6 +7233,7 @@ ${gridStyles}
 
     resetVisualPreferences() {
       this.visualPreferences = { lcd_theme:this.gridInverter ? "3d" : "classic", lcd_palette:"olive", lcd_appearance:"auto", lcd_auto_source:"ha", lcd_particles:"dot", lcd_motion:"on", lcd_scene3d:"scene" };
+      if (this.wide) this.visualPreferences.lcd_season_mode = "auto";
       this.saveVisualPreferences();
     }
 
@@ -7411,6 +7401,10 @@ ${gridStyles}
             ${button("lcd_appearance", "dark", icon.dark, ` aria-label="${t("Dark", "Темне")}"`)}
             <span class="ap-hint" data-auto-hint role="status">${auto ? sourceName : ""}</span>
           </div>
+          ${this.wide ? row("season-mode", t("Season", "Сезон"),
+            button("lcd_season_mode", "auto", t("Auto", "Авто")) + button("lcd_season_mode", "manual", t("Manual", "Вручну"))) : ""}
+          ${this.wide && config.lcd_season_mode === "manual" ? row("manual-season", t("Landscape", "Краєвид"),
+            button("lcd_manual_season", "summer", t("Summer", "Літо")) + button("lcd_manual_season", "winter", t("Winter", "Зима"))) : ""}
           ${technika ? `<span class="ap-label" id="ap-palette">${t("Palette", "Палітра")}</span>
             <div class="ap-swatches" role="group" aria-labelledby="ap-palette">
               ${button("lcd_palette", "olive", "", ` aria-label="${t("Olive", "Олива")}"`)}${button("lcd_palette", "graphite", "", ` aria-label="${t("Graphite", "Графіт")}"`)}
@@ -7452,7 +7446,7 @@ ${gridStyles}
       dialog.showModal();
     }
 
-    updateClock() {
+    updateClock(force3d = false) {
       const zone = this.hassData?.config?.time_zone;
       const locale = this.gridInverter ? this.t("en-US", "uk-UA") : "en-US";
       if (!this.clockFormatter || zone !== this.clockZone || locale !== this.clockLocale) {
@@ -7475,7 +7469,9 @@ ${gridStyles}
         const hour = Number(parts.hour);
         const afternoon = hour >= (this.wide ? 12 : 13);
         const month = Number(parts.month);
-        const winter = this.wide && (month === 12 || month <= 2);
+        const season = this.wide ? this.visualConfig() : null;
+        const winter = this.wide && (season.lcd_season_mode === "manual"
+          ? season.lcd_manual_season === "winter" : month === 12 || month <= 2);
         let widePhase = null;
         if (this.wide) {
           const minutes = hour * 60 + Number(parts.minute);
@@ -7486,11 +7482,11 @@ ${gridStyles}
           this.toggleAttribute("data-wide-house-asleep", widePhase === "night");
         }
         this.toggleAttribute("data-heating-evening", hour >= 13 && (month >= 11 || month <= 2));
-        if (this.clockAfternoon !== afternoon || this.clockWinter !== winter || this.clockWidePhase !== widePhase) {
+        if (force3d || this.clockAfternoon !== afternoon || this.clockWinter !== winter || this.clockWidePhase !== widePhase) {
           this.clockAfternoon = afternoon;
           this.clockWinter = winter;
           this.clockWidePhase = widePhase;
-          this.update3d();
+          this.update3d(force3d);
         }
       }
     }
@@ -8927,11 +8923,6 @@ ${gridStyles}
       this.wideLandscape?.setAttribute("href", asset3d(`gen-wide-${winter ? "winter-" : ""}${time}`));
       this.wideHouseImage?.setAttribute("href", winter ? asset3d(`wide-house-winter-${light}`) : picture3d("house", dark));
       this.wideBatteryImage?.setAttribute("href", picture3d("battery", dark));
-      if (this.wide) {
-        for (const image of this.screen.querySelectorAll("[data-wide-vegetation]")) {
-          image.setAttribute("href", asset3d(`wide-idle-${winter ? "winter-" : ""}${image.dataset.wideVegetation}`));
-        }
-      }
       if (scene && this.gridInverter) {
         const flowers = this.screen.querySelector(".gen-scene-flowers:not([href])");
         flowers?.setAttribute("href", asset3d("gen-scene-flowers"));
@@ -9089,8 +9080,6 @@ ${gridStyles}
       this.makeSkyBluePower = this.makeSkyBlue.querySelector("[data-gen-makeskyblue-power]");
       if (wide) {
         this.backupPowerLabel = this.wires["gen-home-backup"].querySelector(".wide-backup-label");
-        this.solisVegetation = this.screen.querySelector("[data-wide-idle-solis]");
-        this.microVegetation = this.screen.querySelector("[data-wide-idle-micro]");
         this.genHome.setAttribute("transform", "translate(665 355) scale(1.82)");
         this.genMicro.setAttribute("transform", "translate(441 166) scale(1.5)");
         this.genMicroPower.setAttribute("x", "-7");
@@ -9214,7 +9203,6 @@ ${gridStyles}
       if (this.wide) {
         this.gauges.grid_inverter_power.element.toggleAttribute("hidden", !solisActive);
         this.gauges.grid_inverter_power.element.toggleAttribute("data-generating", gridInverterPower > 0);
-        this.solisVegetation.parentElement.toggleAttribute("hidden", solisActive);
       }
       const batteryPower = signed(watts(states[this.config.battery_power]), this.config.invert_battery === true);
       const batteryCharge = states[this.config.battery_soc];
@@ -9236,10 +9224,7 @@ ${gridStyles}
       const microPower = powerTotal(microSources, states);
       const showMicro = microSources.some(source => source.id) && (!this.wide || Math.abs(microPower ?? 0) >= flowThreshold);
       this.genMicro.toggleAttribute("hidden", !showMicro);
-      if (this.wide) {
-        this.microVegetation.toggleAttribute("hidden", showMicro);
-        this.genMicro.toggleAttribute("data-generating", microPower > 0);
-      }
+      if (this.wide) this.genMicro.toggleAttribute("data-generating", microPower > 0);
       const centeredLabel = this.wide || showMicro;
       if (!this.wide) this.genHome.setAttribute("transform", `translate(${showMicro ? 166 : 202} 71)`);
       this.genHomeLabel.setAttribute("x", centeredLabel ? "0" : "42");
@@ -9330,7 +9315,7 @@ ${gridStyles}
     }
 
     visualConfig() {
-      return { ...super.visualConfig(), lcd_theme:"3d", lcd_scene3d:"separate" };
+      return { lcd_season_mode:"auto", lcd_manual_season:"summer", ...super.visualConfig(), lcd_theme:"3d", lcd_scene3d:"separate" };
     }
   }
 
