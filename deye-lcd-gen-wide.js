@@ -11,7 +11,7 @@
 
   const classicCardTag = "deye-lcd-tehnika-original";
   const cardName = "Deye-Gen-lcd-wide";
-  const currentVersion = "0.1.20";
+  const currentVersion = "0.1.21";
   const version = `${cardName} ${currentVersion}`;
   const models = [3, 5, 6, 8, 10, 12, 15, 20, 30, 80, 160];
   const defaultModel = 8;
@@ -6810,8 +6810,10 @@ ${gridStyles}
       this.cardName = select("[data-card-name]");
       this.wideLandscape = select(".wide-landscape");
       if (wide) {
+        this.wideMoonLight = select("#gen-wide-moon-light");
         this.wideHouseImage = select('[data-gen-picture="house"]');
         this.wideBatteryImage = select('[data-gen-picture="battery"]');
+        this.wideTowerImages = this.screen.querySelectorAll(".wide-tower");
       }
       this.wideLandscape?.addEventListener("error", () => {
         if (this.time3d === "afternoon") this.missing3d(this.wideLandscape);
@@ -8923,6 +8925,14 @@ ${gridStyles}
       this.wideLandscape?.setAttribute("href", asset3d(`gen-wide-${winter ? "winter-" : ""}${time}`));
       this.wideHouseImage?.setAttribute("href", winter ? asset3d(`wide-house-winter-${light}`) : picture3d("house", dark));
       this.wideBatteryImage?.setAttribute("href", picture3d("battery", dark));
+      if (this.wideTowerImages) {
+        this.wideMoonLight.setAttribute("cx", winter ? "396" : "607");
+        this.wideMoonLight.setAttribute("cy", winter ? "62" : "44");
+        const tower = asset3d(winter ? "wide-lattice-pylon-winter" : "wide-lattice-pylon");
+        for (const image of this.wideTowerImages) {
+          if (image.getAttribute("href") !== tower) image.setAttribute("href", tower);
+        }
+      }
       if (scene && this.gridInverter) {
         const flowers = this.screen.querySelector(".gen-scene-flowers:not([href])");
         flowers?.setAttribute("href", asset3d("gen-scene-flowers"));
