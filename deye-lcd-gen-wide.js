@@ -11,7 +11,7 @@
 
   const classicCardTag = "deye-lcd-tehnika-original";
   const cardName = "Deye-Gen-lcd-wide";
-  const currentVersion = "0.1.27";
+  const currentVersion = "0.1.28";
   const version = `${cardName} ${currentVersion}`;
   const models = [3, 5, 6, 8, 10, 12, 15, 20, 30, 80, 160];
   const defaultModel = 8;
@@ -6260,7 +6260,8 @@ ${gridStyles}
       --indicator-color:var(--grid-ring-color, #9aa7a0);
       fill:var(--indicator-color);
     }
-    .wide-rsha-indicator { filter:drop-shadow(0 0 2px var(--indicator-color)); }
+    .wide-rsha-lens { fill:#28373f; stroke:#152129; stroke-width:.45; }
+    .wide-rsha-indicator { filter:drop-shadow(0 0 1px var(--indicator-color)); }
     .wide-deye-indicators { pointer-events:none; }
     .wide-deye-indicators circle { filter:drop-shadow(0 0 .85px var(--indicator-color)); }
     @media (prefers-reduced-motion: no-preference) {
@@ -6268,20 +6269,21 @@ ${gridStyles}
         animation:gen-wide-avr-backup 2.5s steps(1, end) infinite;
       }
       :host([data-motion="on"]) .screen[data-gen-wide]:is([data-grid-connection="on"], [data-grid-connection="off"]) .wide-rsha-indicator {
-        animation:gen-wide-grid-indicator 2.4s ease-in-out infinite;
+        animation:gen-wide-grid-indicator 2.4s ease-in-out infinite var(--indicator-delay, 0s);
       }
       :host([data-motion="on"]) .screen[data-gen-wide][data-grid-connection="on"] .wide-deye-indicators circle {
         animation:gen-wide-deye-indicator 2.4s ease-in-out infinite var(--indicator-delay, 0s);
       }
     }
+    .wide-rsha-lamps > g:nth-child(2) { --indicator-delay:-1.2s; }
     .wide-deye-indicators circle:nth-child(2) { --indicator-delay:-1.6s; }
     .wide-deye-indicators circle:nth-child(3) { --indicator-delay:-.8s; }
     @keyframes gen-wide-avr-backup {
       80%, 100% { fill:#11212b; stroke:transparent; filter:none; }
     }
     @keyframes gen-wide-grid-indicator {
-      0%, 100% { opacity:.42; }
-      50% { opacity:1; }
+      0%, 42%, 100% { opacity:1; }
+      50%, 92% { opacity:.16; }
     }
     @keyframes gen-wide-deye-indicator {
       0%, 100% { opacity:1; }
@@ -6718,8 +6720,12 @@ ${gridStyles}
           ${wide ? `<g transform="translate(312 94)">
             <g class="wide-rsha" aria-hidden="true">
               <image href="${asset3d("wide-rsha")}" x="174" y="109" width="54" height="71"/>
-              <circle cx="222" cy="118" r="4.3" fill="#2d3a40"/>
-              <circle class="wide-rsha-indicator" cx="222" cy="118" r="3.1"/>
+              <g class="wide-rsha-lamps">
+                ${[[186.1, 132.1], [199.6, 132.3]].map(([x, y]) => `<g transform="translate(${x} ${y})">
+                  <rect class="wide-rsha-lens" x="-3.1" y="-1.45" width="6.2" height="2.9" rx=".65"/>
+                  <rect class="wide-rsha-indicator" x="-2.7" y="-.95" width="5.4" height="1.9" rx=".35"/>
+                </g>`).join("")}
+              </g>
             </g>
             <g class="wide-avr" role="img" aria-label="АВР">
               <image href="${asset3d("wide-avr")}" x="187.5" y="187" width="27" height="35.5"/>
