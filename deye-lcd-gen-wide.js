@@ -11,7 +11,7 @@
 
   const classicCardTag = "deye-lcd-tehnika-original";
   const cardName = "Deye-Gen-lcd-wide";
-  const currentVersion = "0.1.22";
+  const currentVersion = "0.1.23";
   const version = `${cardName} ${currentVersion}`;
   const models = [3, 5, 6, 8, 10, 12, 15, 20, 30, 80, 160];
   const defaultModel = 8;
@@ -498,7 +498,9 @@
     { key: "grid_inverter_power", label: "Мережевий інвертор", english: "Grid-tied inverter", icon: "grid-inverter", x: 333, y: 204 },
   ];
   const genEditorTag = `${wideCardTag}-card-editor`;
-  const wideGaugePositions = [[94, 182], [665, 133], [108, 333], [295, 169]];
+  const wideSolisY = 177;
+  const wideMicroY = 196;
+  const wideGaugePositions = [[94, 182], [665, 133], [108, 333], [295, wideSolisY]];
   const wideGaugeLayout = gridInverterLayout.map((item, index) => {
     const [x, y] = wideGaugePositions[index];
     return { ...item, x, y, zoom:1.68 };
@@ -804,13 +806,13 @@
     { name:"solar", from:[153, 199], bendX:214, to:[143, 321] },
     { name:"grid", from:wideGridFrom, bends:wideGridBends, to:wideGridTo, outagePoint:[575, 184], particles:false },
     { name:"battery", from:[489, 261], bends:[[446, 261], [446, 296], [230, 296], [230, 332]], to:[143, 332] },
-    { name:"load", from:[489, 232], via:[324, 232], to:[324, 209] },
+    { name:"load", from:[489, 251], via:[324, 251], to:[324, wideSolisY + 40] },
     { name:"gen-battery", from:[143, 345], bendX:205, to:[307, 367] },
     { name:"gen-battery-left", from:[143, 345], bendX:205, to:[252, 367], hidden:true },
     { name:"gen-makeskyblue", from:[365, 367], via:[346.5, 367], to:[328, 367], hidden:true },
     { name:"gen-home", from:[539, 253], bends:[[552, 253], [552, 352]], to:[605, 352] },
     { name:"gen-home-backup", from:[143, 332], bends:[[230, 332], [230, 301], [566, 301], [566, 352]], to:[605, 352] },
-    { name:"gen-micro", from:[436, 188], via:[436, 211], to:[489, 211], hidden:true },
+    { name:"gen-micro", from:[436, wideMicroY + 22], via:[436, wideMicroY + 45], to:[489, wideMicroY + 45], hidden:true },
   ];
   function wideTransmissionLine() {
     return `<g class="wide-transmission" aria-hidden="true">
@@ -830,8 +832,10 @@
         <g class="wide-worklight" mask="url(#gen-wide-basket-mask)">
           <use class="wide-basket-highlight" href="#gen-wide-repair-truck"/>
         </g>
-        <g class="wide-worklight" transform="translate(-16 -32) scale(${32 / 460})">
-          <path class="wide-basket-rails" d="M18 24 50 16 70 27 70 35 45 38 18 24V65M45 17V57M70 27V69M19 44 45 38 70 46M19 44 44 54"/>
+        <g class="wide-basket" transform="translate(-16 -32) scale(${32 / 460})">
+          <path class="wide-basket-rails wide-basket-rear" d="M18 24 47 16 70 28M45 17V57M18 43 45 38 70 47"/>
+          <path class="wide-basket-base" d="M17 63 45 57 69 68 69 76 45 66 17 70Z"/>
+          <path class="wide-basket-rails" d="M18 24 45 38 70 34M18 24V64M45 38V57M70 28V68M18 43 45 54 70 47M18 63 45 57 69 68"/>
         </g>
         ${beacon3d([10.2, -14.95], .85)}
       </g>
@@ -1114,6 +1118,8 @@
   function gauge({ key, label, english, icon, x, y, zoom }, gridInverter = false) {
     const isBattery = key === "battery_power";
     const track = arc(0, 1);
+    const unitText = gridInverter ? "кВт" : "KW";
+    const unitAttributes = gridInverter ? textAttributes(pair("kW", "кВт")) : "";
     return `<g class="gauge" data-gauge="${key}" transform="translate(${x} ${y})${zoom ? ` scale(${zoom})` : ""}" role="button" tabindex="0" aria-label="${label}" ${textAttributes(pair(english, label), "label")} ${gridInverter ? 'aria-haspopup="dialog"' : 'aria-controls="details-screen"'}>
       <title ${textAttributes(pair(english, label))}>${label}</title>
       <rect class="hit" fill-opacity="0" x="-54" y="-47" width="108" height="107" rx="4"/>
@@ -1165,8 +1171,9 @@
       ${zoom || icon === "hybrid" || icon === "grid-inverter" ? `<text class="inverter-label" x="0" y="-48" text-anchor="middle" ${textAttributes(pair(english, label))}>${label}</text>` : ""}
       <text class="scale" x="-46" y="46" text-anchor="middle">0</text>
       <text class="scale" x="47" y="46" text-anchor="middle" data-scale="">${defaultModel.toFixed(1)}</text>
+      ${zoom ? `<text class="wide-power" x="0" y="46" text-anchor="middle"><tspan class="value">—</tspan><tspan class="unit" dx="4" ${unitAttributes}>${unitText}</tspan></text>` : `
       <text class="value" x="0" y="46">—</text>
-      <text class="unit" x="0" y="57" ${gridInverter ? textAttributes(pair("kW", "кВт")) : ""}>${gridInverter ? "кВт" : "KW"}</text>
+      <text class="unit" x="0" y="57" ${unitAttributes}>${unitText}</text>`}
     </g>`;
   }
 
@@ -6230,6 +6237,9 @@ ${gridStyles}
     :host([data-wide-winter]:not([data-night])) .screen[data-gen-wide] .gauge :is(.value, .unit) {
       paint-order:stroke; stroke:#20354b; stroke-width:1.25px; stroke-linejoin:round;
     }
+    :host([data-wide-winter]:not([data-night])) .screen[data-gen-wide] :is(
+      .wide-power, .gen-home-power, .gen-micro-power, .gen-battery-power, .gen-makeskyblue-power, .wide-backup-label
+    ) { filter:url(#gen-wide-power-contrast); }
     :host([data-wide-winter]:not([data-night])) .wire:not([data-disconnected]) > .gen-wire-outline {
       display:inline; fill:none; stroke:#364a61; stroke-width:2px; stroke-dasharray:3 4; stroke-linecap:round;
     }
@@ -6242,7 +6252,7 @@ ${gridStyles}
     :host([data-night]) .wide-avr image { filter:brightness(.82) saturate(.84); }
     .wide-avr text { fill:#11212b; font-size:7.4px; font-weight:800; text-anchor:middle; }
     .screen[data-gen-wide]:has(> [data-wire="gen-home-backup"][data-flow="forward"]) .wide-avr text {
-      fill:#ff6262; paint-order:stroke; stroke:#501b20; stroke-width:1px;
+      fill:#ff6262; paint-order:stroke; stroke:#501b20; stroke-width:1.65px; stroke-linejoin:round;
       filter:drop-shadow(0 0 .8px #ff5252);
     }
     .wide-rsha-indicator, .wide-deye-indicators {
@@ -6256,7 +6266,7 @@ ${gridStyles}
       :host([data-motion="on"]) .screen[data-gen-wide]:has(> [data-wire="gen-home-backup"][data-flow="forward"]) .wide-avr text {
         animation:gen-wide-avr-backup 2.5s steps(1, end) infinite;
       }
-      :host([data-motion="on"]) .screen[data-gen-wide][data-grid-connection="on"] .wide-rsha-indicator {
+      :host([data-motion="on"]) .screen[data-gen-wide]:is([data-grid-connection="on"], [data-grid-connection="off"]) .wide-rsha-indicator {
         animation:gen-wide-grid-indicator 2.4s ease-in-out infinite;
       }
       :host([data-motion="on"]) .screen[data-gen-wide][data-grid-connection="on"] .wide-deye-indicators circle {
@@ -6288,10 +6298,22 @@ ${gridStyles}
     :host([data-night][data-grid-off]) .wide-worklight { display:inline; }
     .wide-worklight-pole { filter:brightness(2.2) sepia(.3); }
     .wide-basket-highlight { filter:brightness(2.3) saturate(.85); }
-    .wide-basket-rails {
-      fill:none; stroke:#d6d2b9; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;
+    .wide-basket {
+      --basket-rail:#ffdb58;
+      --basket-rear:#c59832;
+      --basket-base:#bb8522;
       filter:drop-shadow(0 1px 1px #0b151b);
     }
+    :host([data-night]) .wide-basket {
+      --basket-rail:#ffdf86;
+      --basket-rear:#c5a25a;
+      --basket-base:#ac7e31;
+    }
+    .wide-basket-rails {
+      fill:none; stroke:var(--basket-rail); stroke-width:2.9; stroke-linecap:round; stroke-linejoin:round;
+    }
+    .wide-basket-rear { stroke:var(--basket-rear); }
+    .wide-basket-base { fill:var(--basket-base); }
     .wide-transmission .wide-tower {
       filter:drop-shadow(1px 3px 2px #10202a72);
     }
@@ -6320,7 +6342,7 @@ ${gridStyles}
     }
     :host([data-look="3d"]) .screen[data-gen-wide] .gauge :is(.value, .unit) { fill:var(--wide-accent, #dceaf4); }
     :host([data-look="3d"]) .screen[data-gen-wide] .gauge .value { font-size:11.4px; font-weight:750; }
-    :host([data-look="3d"]) .screen[data-gen-wide] .gauge .unit { font-size:9px; transform:translateY(4px); }
+    :host([data-look="3d"]) .screen[data-gen-wide] .gauge .unit { font-size:9px; transform:none; }
     .screen[data-gen-wide] .gauge :is(.scale, .hud-track, .hud-glow, .hud-edge, .hud-fill, .a3-sun) { display:none; }
     .screen[data-gen-wide] [data-gauge="hybrid_inverter_power"] .inverter-label { transform:translateY(12px); }
     .screen[data-gen-wide] [data-gauge="grid_inverter_power"] .inverter-label { transform:translateY(10px); }
@@ -6334,15 +6356,13 @@ ${gridStyles}
     .wide-grid-direction path { fill:none; stroke:currentColor; stroke-width:1.45; stroke-linecap:round; stroke-linejoin:round; }
     .wide-grid-direction text { fill:currentColor; font-size:10.2px; font-weight:720; text-anchor:middle; }
     .screen[data-gen-wide] [data-gauge="pv_power"] { --wide-accent:var(--wide-generation-accent); }
-    :host([data-look="3d"]) .screen[data-gen-wide] [data-gauge="pv_power"] .value { transform:translateY(-12px); }
-    :host([data-look="3d"]) .screen[data-gen-wide] [data-gauge="pv_power"] .unit { transform:translate(25px,-22px); }
+    .screen[data-gen-wide] [data-gauge="pv_power"] .wide-power { transform:translate(9px,-12px); }
     :host([data-night]) .wide-deye-logo { filter:brightness(0) invert(1) drop-shadow(0 .35px .45px #162a44); }
     .screen[data-gen-wide] [data-gauge="grid_power"] { --wide-accent:var(--wide-grid-accent, #8bd4ff); }
     .screen[data-gen-wide] [data-gauge="hybrid_inverter_power"] { --wide-accent:#96efba; }
     .screen[data-gen-wide] [data-gauge="grid_inverter_power"] { --wide-accent:#9ce2ee; }
     .screen[data-gen-wide] [data-gauge="grid_inverter_power"][data-generating] { --wide-accent:var(--wide-generation-accent); }
-    :host([data-look="3d"]) .screen[data-gen-wide] [data-gauge="grid_inverter_power"] .value { transform:translate(-12px,-2px); }
-    :host([data-look="3d"]) .screen[data-gen-wide] [data-gauge="grid_inverter_power"] .unit { transform:translate(-12px,1px); }
+    .screen[data-gen-wide] [data-gauge="grid_inverter_power"] .wide-power { transform:translate(-10px,-2px); }
     :host(.gen-wide-landscape) .screen[data-gen-wide] :is(.gen-home-power, .gen-micro-power, .gen-battery-power, .gen-makeskyblue-power) {
       fill:#c7e9ff; font-size:7.2px; font-weight:750; paint-order:stroke; stroke:#0c1a27; stroke-width:1.1px;
     }
@@ -6456,6 +6476,13 @@ ${gridStyles}
               <stop offset=".46" stop-color="#102033" stop-opacity=".18"/>
               <stop offset="1" stop-color="#0d1c29" stop-opacity=".62"/>
             </linearGradient>
+            <filter id="gen-wide-power-contrast" x="-80%" y="-100%" width="260%" height="300%">
+              <feMorphology in="SourceAlpha" operator="dilate" radius="3 1.8"/>
+              <feGaussianBlur stdDeviation="1.35" result="softEdge"/>
+              <feFlood flood-color="#172b40" flood-opacity=".84"/>
+              <feComposite in2="softEdge" operator="in"/>
+              <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
             <linearGradient id="gen-wide-house-path-blend" gradientUnits="userSpaceOnUse" x1="628.5" y1="386" x2="620.5" y2="402">
               <stop stop-color="#fff" stop-opacity="0"/>
               <stop offset=".24" stop-color="#fff"/>
@@ -6717,7 +6744,7 @@ ${gridStyles}
           ${wide ? "</g>" : ""}
           ${wide ? wideTransmissionLine() : ""}
           ${layout.map(item => gauge(item, gridInverter)).join("")}
-          ${wide ? `<g transform="translate(665 254)">
+          ${wide ? `<g transform="translate(665 233)">
             <g class="wide-grid-direction" data-direction="import" role="img" aria-label="Споживання з мережі" ${textAttributes(pair("Import from the grid", "Споживання з мережі"), "label")}>
               <rect x="-49" y="-10" width="98" height="20" rx="10" stroke-width=".85"/>
               <path d="M-27 0H-39m4-4-4 4 4 4"/>
@@ -9110,7 +9137,7 @@ ${gridStyles}
       if (wide) {
         this.backupPowerLabel = this.wires["gen-home-backup"].querySelector(".wide-backup-label");
         this.genHome.setAttribute("transform", "translate(665 355) scale(1.82)");
-        this.genMicro.setAttribute("transform", "translate(441 166) scale(1.5)");
+        this.genMicro.setAttribute("transform", `translate(441 ${wideMicroY}) scale(1.5)`);
         this.genMicroPower.setAttribute("x", "-7");
         this.genMicroPower.setAttribute("y", "25");
         this.makeSkyBlue.setAttribute("transform", "translate(400 367) scale(1.45)");
