@@ -11,7 +11,7 @@
 
   const classicCardTag = "deye-lcd-tehnika-original";
   const cardName = "Deye-Gen-lcd-wide";
-  const currentVersion = "0.1.21";
+  const currentVersion = "0.1.22";
   const version = `${cardName} ${currentVersion}`;
   const models = [3, 5, 6, 8, 10, 12, 15, 20, 30, 80, 160];
   const defaultModel = 8;
@@ -6327,6 +6327,12 @@ ${gridStyles}
     .screen[data-gen-wide] { --wide-generation-accent:#ffce7e; }
     .screen[data-gen-wide][data-grid-flow="import"] { --wide-grid-accent:#8bd4ff; }
     .screen[data-gen-wide][data-grid-flow="export"] { --wide-grid-accent:var(--wide-generation-accent); }
+    .wide-grid-direction { display:none; pointer-events:none; color:var(--wide-grid-accent); }
+    .screen[data-grid-flow="import"] .wide-grid-direction[data-direction="import"],
+    .screen[data-grid-flow="export"] .wide-grid-direction[data-direction="export"] { display:inline; }
+    .wide-grid-direction rect { fill:#0c1b29; fill-opacity:.94; stroke:currentColor; stroke-opacity:.65; }
+    .wide-grid-direction path { fill:none; stroke:currentColor; stroke-width:1.45; stroke-linecap:round; stroke-linejoin:round; }
+    .wide-grid-direction text { fill:currentColor; font-size:10.2px; font-weight:720; text-anchor:middle; }
     .screen[data-gen-wide] [data-gauge="pv_power"] { --wide-accent:var(--wide-generation-accent); }
     :host([data-look="3d"]) .screen[data-gen-wide] [data-gauge="pv_power"] .value { transform:translateY(-12px); }
     :host([data-look="3d"]) .screen[data-gen-wide] [data-gauge="pv_power"] .unit { transform:translate(25px,-22px); }
@@ -6711,6 +6717,18 @@ ${gridStyles}
           ${wide ? "</g>" : ""}
           ${wide ? wideTransmissionLine() : ""}
           ${layout.map(item => gauge(item, gridInverter)).join("")}
+          ${wide ? `<g transform="translate(665 254)">
+            <g class="wide-grid-direction" data-direction="import" role="img" aria-label="Споживання з мережі" ${textAttributes(pair("Import from the grid", "Споживання з мережі"), "label")}>
+              <rect x="-49" y="-10" width="98" height="20" rx="10" stroke-width=".85"/>
+              <path d="M-27 0H-39m4-4-4 4 4 4"/>
+              <text x="9" y="3.5" ${textAttributes(pair("From grid", "З мережі"))}>З мережі</text>
+            </g>
+            <g class="wide-grid-direction" data-direction="export" role="img" aria-label="Віддача в мережу" ${textAttributes(pair("Export to the grid", "Віддача в мережу"), "label")}>
+              <rect x="-49" y="-10" width="98" height="20" rx="10" stroke-width=".85"/>
+              <path d="M-39 0H-27m-4-4 4 4-4 4"/>
+              <text x="9" y="3.5" ${textAttributes(pair("To grid", "У мережу"))}>У мережу</text>
+            </g>
+          </g>` : ""}
           ${gridInverter ? genHomeMarkup(wide) + genMicroMarkup() + genBatteryMarkup() + makeSkyBlueMarkup() : ""}
           ${wide ? `<g class="wide-house-path" mask="url(#gen-wide-house-path-mask)" aria-hidden="true">
             <!-- Sample gravel from the current backdrop and align it with the entrance path. -->
@@ -8926,8 +8944,9 @@ ${gridStyles}
       this.wideHouseImage?.setAttribute("href", winter ? asset3d(`wide-house-winter-${light}`) : picture3d("house", dark));
       this.wideBatteryImage?.setAttribute("href", picture3d("battery", dark));
       if (this.wideTowerImages) {
-        this.wideMoonLight.setAttribute("cx", winter ? "396" : "607");
-        this.wideMoonLight.setAttribute("cy", winter ? "62" : "44");
+        const [moonX, moonY] = winter ? (evening ? [242, 54] : [505, 64]) : [607, 44];
+        this.wideMoonLight.setAttribute("cx", moonX);
+        this.wideMoonLight.setAttribute("cy", moonY);
         const tower = asset3d(winter ? "wide-lattice-pylon-winter" : "wide-lattice-pylon");
         for (const image of this.wideTowerImages) {
           if (image.getAttribute("href") !== tower) image.setAttribute("href", tower);
