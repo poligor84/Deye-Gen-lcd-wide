@@ -11,7 +11,7 @@
 
   const classicCardTag = "deye-lcd-tehnika-original";
   const cardName = "Deye-Gen-lcd-wide";
-  const currentVersion = "0.1.23";
+  const currentVersion = "0.1.24";
   const version = `${cardName} ${currentVersion}`;
   const models = [3, 5, 6, 8, 10, 12, 15, 20, 30, 80, 160];
   const defaultModel = 8;
@@ -499,6 +499,7 @@
   ];
   const genEditorTag = `${wideCardTag}-card-editor`;
   const wideSolisY = 177;
+  const wideMicroX = 423;
   const wideMicroY = 196;
   const wideGaugePositions = [[94, 182], [665, 133], [108, 333], [295, wideSolisY]];
   const wideGaugeLayout = gridInverterLayout.map((item, index) => {
@@ -812,7 +813,7 @@
     { name:"gen-makeskyblue", from:[365, 367], via:[346.5, 367], to:[328, 367], hidden:true },
     { name:"gen-home", from:[539, 253], bends:[[552, 253], [552, 352]], to:[605, 352] },
     { name:"gen-home-backup", from:[143, 332], bends:[[230, 332], [230, 301], [566, 301], [566, 352]], to:[605, 352] },
-    { name:"gen-micro", from:[436, wideMicroY + 22], via:[436, wideMicroY + 45], to:[489, wideMicroY + 45], hidden:true },
+    { name:"gen-micro", from:[wideMicroX - 5, wideMicroY + 22], via:[wideMicroX - 5, wideMicroY + 45], to:[489, wideMicroY + 45], hidden:true },
   ];
   function wideTransmissionLine() {
     return `<g class="wide-transmission" aria-hidden="true">
@@ -9137,7 +9138,7 @@ ${gridStyles}
       if (wide) {
         this.backupPowerLabel = this.wires["gen-home-backup"].querySelector(".wide-backup-label");
         this.genHome.setAttribute("transform", "translate(665 355) scale(1.82)");
-        this.genMicro.setAttribute("transform", `translate(441 ${wideMicroY}) scale(1.5)`);
+        this.genMicro.setAttribute("transform", `translate(${wideMicroX} ${wideMicroY}) scale(1.5)`);
         this.genMicroPower.setAttribute("x", "-7");
         this.genMicroPower.setAttribute("y", "25");
         this.makeSkyBlue.setAttribute("transform", "translate(400 367) scale(1.45)");
