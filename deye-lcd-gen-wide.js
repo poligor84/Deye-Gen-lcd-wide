@@ -11,7 +11,7 @@
 
   const classicCardTag = "deye-lcd-tehnika-original";
   const cardName = "Deye-Gen-lcd-wide";
-  const currentVersion = "0.1.31";
+  const currentVersion = "0.1.32";
   const version = `${cardName} ${currentVersion}`;
   const models = [3, 5, 6, 8, 10, 12, 15, 20, 30, 80, 160];
   const defaultModel = 8;
@@ -9275,7 +9275,8 @@ ${gridStyles}
     }
 
     updateAlert(states) {
-      const kind = Object.keys(genAlertKinds).find(name => states[this.config[genAlertKinds[name].key]]?.state === "on");
+      const kind = this.config.hide_air_alert === true ? undefined
+        : Object.keys(genAlertKinds).find(name => states[this.config[genAlertKinds[name].key]]?.state === "on");
       const skyKind = kind === "drone" || kind === "missile" ? kind : "";
       this.genSky.toggleAttribute("hidden", !skyKind);
       if (skyKind) this.genSky.dataset.kind = skyKind; else delete this.genSky.dataset.kind;
@@ -9345,6 +9346,7 @@ ${gridStyles}
         { key: "alert_missile", label: "Тривога: ракети (червона плашка)", english: "Alert: missiles (red badge)", selector: { entity: { domain: "binary_sensor" } } },
         { key: "alert_drone", label: "Тривога: дрони (жовта плашка)", english: "Alert: drones (yellow badge)", selector: { entity: { domain: "binary_sensor" } } },
         { key: "alert_air", label: "Тривога: загальна (оранжева плашка)", english: "Alert: any type (orange badge)", selector: { entity: { domain: "binary_sensor" } } },
+        { key: "hide_air_alert", label: "Приховати тривогу (плашку, маячок, дрони й ракети)", english: "Hide air alert (badge, beacon, drones and missiles)", selector: { boolean: {} } },
       ];
       const labels = Object.fromEntries(fields.map(({ key, label, english }) => [key, pair(english, label)]));
       return {
