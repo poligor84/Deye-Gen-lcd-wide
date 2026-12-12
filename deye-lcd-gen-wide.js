@@ -11,7 +11,7 @@
 
   const classicCardTag = "deye-lcd-tehnika-original";
   const cardName = "Deye-Gen-lcd-wide";
-  const currentVersion = "0.1.29";
+  const currentVersion = "0.1.30";
   const version = `${cardName} ${currentVersion}`;
   const models = [3, 5, 6, 8, 10, 12, 15, 20, 30, 80, 160];
   const defaultModel = 8;
@@ -1314,7 +1314,7 @@
       ${wide ? `<image class="wide-house-asleep" x="-39.324" y="-39.324" width="78.648" height="78.648"
         href="${asset3d("wide-house-night-sleep")}" aria-hidden="true"/>` : ""}
       <g class="gen-house-smoke scene3d-anim" aria-hidden="true">${smoke3d(14, -28, false)}</g>
-      ${wide ? `<g class="gen-alert-beacon" transform="translate(5.8 -25.6) scale(.88)" aria-hidden="true" data-gen-alert-beacon hidden>
+      ${wide ? `<g class="gen-alert-beacon" transform="translate(-0.8 -24.5) scale(.8)" aria-hidden="true" data-gen-alert-beacon hidden>
         <defs>
           <radialGradient id="gen-alert-halo"><stop class="gen-alert-glow-stop" offset="0" stop-opacity=".85"/><stop class="gen-alert-glow-stop" offset=".45" stop-opacity=".35"/><stop class="gen-alert-glow-stop" offset="1" stop-opacity="0"/></radialGradient>
           <linearGradient id="gen-alert-dome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop class="gen-alert-fill-stop" offset=".45"/><stop class="gen-alert-fill-stop" offset="1"/></linearGradient>
