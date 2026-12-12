@@ -2,6 +2,8 @@ name: Release
 
 on:
   push:
+    branches:
+      - main
     tags:
       - 'v*'
   workflow_dispatch:
@@ -15,11 +17,36 @@ permissions:
   contents: write
 
 jobs:
-  release:
+  # A push to main with a new card version tags that commit itself, so a release needs no tag push.
+  tag:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    concurrency: release-${{ inputs.tag || github.ref_name }}
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag a new card version
+        id: version
+        run: |
+          version=$(sed -n 's/^ *const currentVersion = "\([0-9][0-9.]*\)";.*/\1/p' deye-lcd-gen-wide.js | head -n 1)
+          if [ -z "$version" ]; then echo "No card version found"; exit 1; fi
+          tag="v$version"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+            echo "$tag already exists"
+            exit 0
+          fi
+          node --input-type=module --check < deye-lcd-gen-wide.js
+          git tag "$tag" "$GITHUB_SHA"
+          git push origin "refs/tags/$tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: tag
+    if: always() && (github.ref != 'refs/heads/main' || needs.tag.outputs.tag != '')
+    runs-on: ubuntu-latest
+    concurrency: release-${{ inputs.tag || needs.tag.outputs.tag || github.ref_name }}
     env:
-      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+      RELEASE_TAG: ${{ inputs.tag || needs.tag.outputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
         with:

@@ -11,7 +11,7 @@
 
   const classicCardTag = "deye-lcd-tehnika-original";
   const cardName = "Deye-Gen-lcd-wide";
-  const currentVersion = "0.1.28";
+  const currentVersion = "0.1.29";
   const version = `${cardName} ${currentVersion}`;
   const models = [3, 5, 6, 8, 10, 12, 15, 20, 30, 80, 160];
   const defaultModel = 8;
@@ -1285,6 +1285,27 @@
     </g>`;
   }
 
+  const genAlertKinds = {
+    missile: { key: "alert_missile", word: pair("MISSILES", "РАКЕТИ"), width: 66 },
+    drone: { key: "alert_drone", word: pair("DRONES", "ДРОНИ"), width: 62 },
+    air: { key: "alert_air", word: pair("AIR ALERT", "ТРИВОГА"), width: 72 },
+  };
+
+  // Air alert pill under the clock; the matching roof beacon lives in genHomeMarkup.
+  function genAlertMarkup() {
+    const label = pair("Air alert", "Повітряна тривога");
+    return `<g class="gen-alert" transform="translate(400 64) scale(1.7)" role="button" tabindex="0"
+      aria-haspopup="dialog" aria-label="Повітряна тривога" ${textAttributes(label, "label")} data-gen-alert hidden>
+      <title ${textAttributes(label)}>Повітряна тривога</title>
+      <rect class="gen-alert-pill" x="-36" y="-10" width="72" height="20" rx="10"/>
+      <g class="gen-alert-siren" aria-hidden="true">
+        <path d="M-7.5,-3.2 h3.6 l6.6,-5.4 v17.2 l-6.6,-5.4 h-3.6 z"/>
+        <path class="gen-alert-wave" d="M4.6,-4.2 q2.6,4.2 0,8.4 M7.4,-7 q4.4,7 0,14"/>
+      </g>
+      <text class="gen-alert-word" y="3.6" lengthAdjust="spacingAndGlyphs" data-gen-alert-word></text>
+    </g>`;
+  }
+
   function genHomeMarkup(wide) {
     const label = pair("Home", "Будинок");
     return `<g class="gen-home" transform="translate(202 71)" data-gen-home>
@@ -1293,6 +1314,15 @@
       ${wide ? `<image class="wide-house-asleep" x="-39.324" y="-39.324" width="78.648" height="78.648"
         href="${asset3d("wide-house-night-sleep")}" aria-hidden="true"/>` : ""}
       <g class="gen-house-smoke scene3d-anim" aria-hidden="true">${smoke3d(14, -28, false)}</g>
+      ${wide ? `<g class="gen-alert-beacon" transform="translate(5.8 -25.6) scale(.88)" aria-hidden="true" data-gen-alert-beacon hidden>
+        <defs>
+          <radialGradient id="gen-alert-halo"><stop class="gen-alert-glow-stop" offset="0" stop-opacity=".85"/><stop class="gen-alert-glow-stop" offset=".45" stop-opacity=".35"/><stop class="gen-alert-glow-stop" offset="1" stop-opacity="0"/></radialGradient>
+          <linearGradient id="gen-alert-dome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop class="gen-alert-fill-stop" offset=".45"/><stop class="gen-alert-fill-stop" offset="1"/></linearGradient>
+        </defs>
+        <ellipse class="gen-alert-halo" cy="-3" rx="20" ry="13" fill="url(#gen-alert-halo)"/>
+        <path class="gen-alert-dome" d="M-3.6,-.6 v-1.8 a3.6,3.8 0 0 1 7.2,0 v1.8 z" fill="url(#gen-alert-dome)"/>
+        <rect x="-4.6" y="-.8" width="9.2" height="2" rx=".6" fill="#2b3036"/>
+      </g>` : ""}
       <text class="gen-home-label" x="42" y="0" ${textAttributes(label)}>Будинок</text>
       <text class="gen-home-power" x="34" y="40" text-anchor="end" lengthAdjust="spacingAndGlyphs" data-gen-home-power>—</text>
     </g>`;
@@ -2399,6 +2429,23 @@
     .screen[data-gen-2d] .gen-2d-icon[data-ready] + .gen-icon-fallback { display:none; }
     :is(.gen-battery,.gen-makeskyblue,.gen-micro) text { text-anchor:middle; pointer-events:none; }
     .gen-battery-soc { fill:#b5f9bb; font-size:10px; font-weight:750; }
+    :is(.gen-alert,.gen-alert-beacon) { --alert-fill:#ff7a1a; --alert-glow:#ff9a3c; --alert-ink:#fff; }
+    :is(.gen-alert,.gen-alert-beacon)[data-kind="drone"] { --alert-fill:#ffc20e; --alert-glow:#ffd84a; --alert-ink:#2a1e05; }
+    :is(.gen-alert,.gen-alert-beacon)[data-kind="missile"] { --alert-fill:#e5392b; --alert-glow:#ff5a3c; }
+    .gen-alert { cursor:pointer; }
+    .gen-alert-pill { fill:var(--alert-fill); stroke:#fff; stroke-width:1.4px; filter:drop-shadow(0 0 5px var(--alert-glow)); animation:gen-alert-blink 1.2s ease-in-out infinite; }
+    .gen-alert-siren path { fill:var(--alert-ink); }
+    .gen-alert-siren .gen-alert-wave { fill:none; stroke:var(--alert-ink); stroke-width:1.7px; stroke-linecap:round; }
+    .gen-alert-word { fill:var(--alert-ink); font:800 10px Roboto,Arial,sans-serif; pointer-events:none; }
+    @keyframes gen-alert-blink { 50% { opacity:.55; } }
+    .gen-alert-glow-stop { stop-color:var(--alert-glow); }
+    .gen-alert-fill-stop { stop-color:var(--alert-fill); }
+    .gen-alert-halo { animation:gen-alert-flash 1.2s ease-in-out infinite; }
+    .gen-alert-dome { filter:drop-shadow(0 0 2px var(--alert-glow)); animation:gen-alert-dome 1.2s ease-in-out infinite; }
+    @keyframes gen-alert-flash { 50% { opacity:.15; } }
+    @keyframes gen-alert-dome { 50% { filter:brightness(.7) drop-shadow(0 0 0 var(--alert-glow)); } }
+    :host([data-motion="off"]) :is(.gen-alert-pill,.gen-alert-halo,.gen-alert-dome) { animation:none; }
+    @media (prefers-reduced-motion: reduce) { :is(.gen-alert-pill,.gen-alert-halo,.gen-alert-dome) { animation:none; } }
     .screen[data-hide-gen-labels] :is(.inverter-label,.gen-battery-label,.gen-home-label,.gen-makeskyblue-label,.gen-micro-label) { display:none; }
     .gen-battery-label,.gen-battery-power,.gen-home-label,.gen-home-power,.gen-makeskyblue-label,.gen-makeskyblue-power,.gen-micro-label,.gen-micro-power { fill:#242a20; font-size:9px; font-weight:700; }
     .gen-battery-power,.gen-home-power,.gen-makeskyblue-power,.gen-micro-power { font-size:10px; }
@@ -6763,7 +6810,7 @@ ${gridStyles}
               <text x="9" y="3.5" ${textAttributes(pair("To grid", "У мережу"))}>У мережу</text>
             </g>
           </g>` : ""}
-          ${gridInverter ? genHomeMarkup(wide) + genMicroMarkup() + genBatteryMarkup() + makeSkyBlueMarkup() : ""}
+          ${gridInverter ? genHomeMarkup(wide) + genMicroMarkup() + genBatteryMarkup() + makeSkyBlueMarkup() + genAlertMarkup() : ""}
           ${wide ? `<g class="wide-house-path" mask="url(#gen-wide-house-path-mask)" aria-hidden="true">
             <!-- Sample gravel from the current backdrop and align it with the entrance path. -->
             <g transform="translate(623 395) matrix(-.46 .89 1.55 .43 0 0) translate(-575 -403)">
@@ -9154,6 +9201,31 @@ ${gridStyles}
       }
       onActivate(this.makeSkyBlue, () => this.showEntity(this.config?.makeskyblue_power));
       onActivate(battery, () => this.showEntity(this.config?.battery_power || this.config?.battery_soc));
+      this.genAlert = this.screen.querySelector("[data-gen-alert]");
+      this.genAlertBeacon = this.screen.querySelector("[data-gen-alert-beacon]");
+      this.genAlertPill = this.genAlert.querySelector(".gen-alert-pill");
+      this.genAlertSiren = this.genAlert.querySelector(".gen-alert-siren");
+      this.genAlertWord = this.genAlert.querySelector("[data-gen-alert-word]");
+      onActivate(this.genAlert, () => this.showEntity(this.config?.[genAlertKinds[this.genAlert.dataset.kind]?.key]));
+    }
+
+    updateAlert(states) {
+      const kind = Object.keys(genAlertKinds).find(name => states[this.config[genAlertKinds[name].key]]?.state === "on");
+      for (const element of [this.genAlert, this.genAlertBeacon]) {
+        if (!element) continue;
+        element.toggleAttribute("hidden", !kind);
+        if (kind) element.dataset.kind = kind; else delete element.dataset.kind;
+      }
+      if (!kind) return;
+      const { word, width } = genAlertKinds[kind];
+      const text = local(word, this.config);
+      if (this.genAlertWord.textContent === text) return;
+      this.genAlertPill.setAttribute("x", String(-width / 2));
+      this.genAlertPill.setAttribute("width", String(width));
+      this.genAlertSiren.setAttribute("transform", `translate(${-width / 2 + 11} 0) scale(.78)`);
+      this.genAlertWord.setAttribute("x", String(-width / 2 + 21));
+      this.genAlertWord.setAttribute("textLength", String(width - 27));
+      this.genAlertWord.textContent = text;
     }
 
     static getStubConfig() {
@@ -9202,6 +9274,9 @@ ${gridStyles}
         { key: "invert_battery", label: "Змінити знак потужності акумулятора", english: "Invert battery power", selector: { boolean: {} } },
         { key: "inverter_status", label: "Стан інвертора", english: "Inverter status" },
         { key: "hide_device_labels", label: "Приховати всі підписи пристроїв", english: "Hide all device labels", selector: { boolean: {} } },
+        { key: "alert_missile", label: "Тривога: ракети (червона плашка)", english: "Alert: missiles (red badge)", selector: { entity: { domain: "binary_sensor" } } },
+        { key: "alert_drone", label: "Тривога: дрони (жовта плашка)", english: "Alert: drones (yellow badge)", selector: { entity: { domain: "binary_sensor" } } },
+        { key: "alert_air", label: "Тривога: загальна (оранжева плашка)", english: "Alert: any type (orange badge)", selector: { entity: { domain: "binary_sensor" } } },
       ];
       const labels = Object.fromEntries(fields.map(({ key, label, english }) => [key, pair(english, label)]));
       return {
@@ -9276,6 +9351,7 @@ ${gridStyles}
         if (image.getAttribute("href") !== picture) image.setAttribute("href", picture);
       }
       this.screen.toggleAttribute("data-hide-gen-labels", this.config.hide_device_labels === true);
+      this.updateAlert(states);
       const sources = homePowerSources(this.config).filter(source => source?.entity);
       const readings = sources.map(({ entity, sign }) => signed(watts(states[entity]), sign === "-"));
       const hasReading = readings.some(value => value !== null);
