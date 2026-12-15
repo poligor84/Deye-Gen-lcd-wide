@@ -11,7 +11,7 @@
 
   const classicCardTag = "deye-lcd-tehnika-original";
   const cardName = "Deye-Gen-lcd-wide";
-  const currentVersion = "0.1.33";
+  const currentVersion = "0.1.34";
   const version = `${cardName} ${currentVersion}`;
   const models = [3, 5, 6, 8, 10, 12, 15, 20, 30, 80, 160];
   const defaultModel = 8;
@@ -27,13 +27,15 @@
     for (let minutes = from; minutes <= 25 * 60; minutes += 30) times.push(`${String(Math.floor(minutes / 60) % 24).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`);
     return times;
   }
-  const nightDefaults = { lcd_night_winter:"22:30", lcd_night_summer:"23:00" };
+  const nightDefaults = { lcd_night_winter:"22:30", lcd_night_summer:"23:00", lcd_lunch:"13:00" };
   // "00:30" after midnight counts as 24:30, so the evening keeps going until then.
   const nightStartMinutes = time => { const [hour, minute] = time.split(":").map(Number); return (hour < 12 ? hour + 24 : hour) * 60 + minute; };
   const visualValues = { lcd_scene3d:["scene","separate"], lcd_motion:["on","off"], lcd_theme:["classic","technika","3d"], lcd_palette:["olive","graphite"],
     lcd_appearance:["light","dark","auto"], lcd_auto_source:["ha","sun","device"], lcd_particles:["dot","glow","packet"],
     lcd_season_mode:["auto","manual"], lcd_manual_season:["summer","winter"],
-    lcd_night_winter:nightTimes(18 * 60), lcd_night_summer:nightTimes(21 * 60 + 30) };
+    lcd_night_winter:nightTimes(18 * 60), lcd_night_summer:nightTimes(21 * 60 + 30),
+    // Lunch: from this time the day picture changes to the afternoon one (11:00–16:00, 30 minutes a step).
+    lcd_lunch:nightTimes(11 * 60).filter(time => time >= "11:00" && time <= "16:00") };
   /*
    * 0.8.33 · «Майстерня»: personal options ordered by the card's sponsors. They are not for everyone,
    * so every option is OFF by default and only switched on by the user in «Т» → «Майстерня».
@@ -7591,9 +7593,10 @@ ${gridStyles}
         body = `<div class="ap-grid">
           ${stepper("lcd_night_winter", t("Winter night from", "Зима: ніч з"))}
           ${stepper("lcd_night_summer", t("Summer night from", "Літо: ніч з"))}
+          ${stepper("lcd_lunch", t("Afternoon from", "Обід з"))}
         </div>
-        <p class="ap-note">${t("Until this time the 3D scene shows the evening picture. The evening starts at sunset and the morning at sunrise in your town.",
-          "До цього часу 3D-сцена показує вечірню картинку. Вечір починається із заходом сонця, а ранок — зі сходом сонця у вашому місті.")}</p>`;
+        <p class="ap-note">${t("Until the night time the 3D scene shows the evening picture, and from the afternoon time the afternoon one. The evening starts at sunset and the morning at sunrise in your town.",
+          "До часу ночі 3D-сцена показує вечірню картинку, а з часу обіду — обідню. Вечір починається із заходом сонця, а ранок — зі сходом сонця у вашому місті.")}</p>`;
       }
       else if (tab === "motion") {
         const rows = (show3d ? row("motion", t("Animation", "Анімація"), button("lcd_motion", "on", t("On", "Увімк.")) + button("lcd_motion", "off", t("Off", "Вимк."))) : "")
@@ -7680,8 +7683,10 @@ ${gridStyles}
       this.weekday.setAttribute("lang", this.t("en", "uk"));
       if (this.gridInverter) {
         const hour = Number(parts.hour);
-        // The daytime picture changes to the afternoon one at 13:00.
-        let afternoon = hour >= 13;
+        // The daytime picture changes to the afternoon one at the lunch time from the «Ніч» tab (13:00 by default).
+        const lunchSetting = this.visualConfig().lcd_lunch;
+        const [lunchHour, lunchMinute] = (visualValues.lcd_lunch.includes(lunchSetting) ? lunchSetting : nightDefaults.lcd_lunch).split(":").map(Number);
+        let afternoon = hour * 60 + Number(parts.minute) >= lunchHour * 60 + lunchMinute;
         const month = Number(parts.month);
         const season = this.wide ? this.visualConfig() : null;
         const winter = this.wide && (season.lcd_season_mode === "manual"
