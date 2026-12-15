@@ -11,7 +11,7 @@
 
   const classicCardTag = "deye-lcd-tehnika-original";
   const cardName = "Deye-Gen-lcd-wide";
-  const currentVersion = "0.1.34";
+  const currentVersion = "0.1.35";
   const version = `${cardName} ${currentVersion}`;
   const models = [3, 5, 6, 8, 10, 12, 15, 20, 30, 80, 160];
   const defaultModel = 8;
@@ -100,6 +100,10 @@
   const acSources = ["grid", "load"];
   const screenWhite = "#ffffff";
   const flowThreshold = 5;
+  // Flow particles: speed in SVG units per second (quiet line → busy line) and the longest gap between particles.
+  // The wide picture is drawn about twice as large as the compact card, so the numbers are doubled.
+  const flowParticleSpeed = { min:30, max:70 };
+  const flowParticleSpacing = 240;
   const wideSolisStandbyWatts = 50;
   const gridOffVoltage = 20;
   const pvInputs = [1, 2, 3, 4, 5, 6];
@@ -8839,9 +8843,11 @@ ${gridStyles}
         const track = continuousTrack ?? wire.querySelector(".wire-track");
         if (!state.length || state.track !== track) { state.track = track; state.length = track.getTotalLength(); }
         const share = Math.min(1, Math.max(.05, (this.flowPower?.[name] ?? 0) / Math.max(1, (this.scale || 1) * 1000)));
-        const lengthFactor = continuousTrack ? 2 : 1;
-        const duration = (3.4 - 2.2 * share) * lengthFactor;
-        const count = wire.querySelector(".wide-grid-branch") ? 2 : Math.round(1 + share * 3) * lengthFactor;
+        // 0.1.35 · particles move at one calm speed (SVG units per second) on every line, so long lines no longer race;
+        // a long line gets an extra particle so it does not look empty.
+        const speed = flowParticleSpeed.min + (flowParticleSpeed.max - flowParticleSpeed.min) * share;
+        const duration = Math.max(1.5, state.length / speed);
+        const count = wire.querySelector(".wide-grid-branch") ? 2 : Math.max(Math.round(1 + share * 3), Math.round(state.length / flowParticleSpacing));
         state.phase = (state.phase + dt / duration) % 1;
         const key = `${style}|${count}|${appearance}`;
         if (layer.dataset.key !== key) {
