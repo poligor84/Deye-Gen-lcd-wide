@@ -11,7 +11,7 @@
 
   const classicCardTag = "deye-lcd-tehnika-original";
   const cardName = "Deye-Gen-lcd-wide";
-  const currentVersion = "0.1.35";
+  const currentVersion = "0.1.36";
   const version = `${cardName} ${currentVersion}`;
   const models = [3, 5, 6, 8, 10, 12, 15, 20, 30, 80, 160];
   const defaultModel = 8;
@@ -7679,7 +7679,7 @@ ${gridStyles}
         this.clockFormatter = dateFormatter(locale, options, zone);
       }
       const parts = Object.fromEntries(this.clockFormatter.formatToParts(new Date()).map(({ type, value }) => [type, value]));
-      const date = this.gridInverter ? `${parts.day}/${parts.month}/${parts.year}` : `${parts.month}/${parts.day}/${parts.year}`;
+      const date = this.gridInverter ? `${parts.day}.${parts.month}.${parts.year}` : `${parts.month}/${parts.day}/${parts.year}`;
       this.clock.textContent = `${date}  ${parts.hour}:${parts.minute}:${parts.second}`;
       this.weekday.textContent = this.gridInverter
         ? parts.weekday[0].toLocaleUpperCase(locale) + parts.weekday.slice(1)
@@ -9168,7 +9168,7 @@ ${gridStyles}
       this.toggleAttribute("data-night", dark);
       this.toggleAttribute("data-wide-winter", winter);
       const light = dark ? "night" : "day";
-      this.wideLandscape?.setAttribute("href", asset3d(`gen-wide-${winter ? "winter-" : ""}${time}`));
+      if (this.wideLandscape) this.showWhenLoaded(this.wideLandscape, asset3d(`gen-wide-${winter ? "winter-" : ""}${time}`));
       this.wideHouseImage?.setAttribute("href", winter ? asset3d(`wide-house-winter-${light}`) : picture3d("house", dark));
       this.wideBatteryImage?.setAttribute("href", picture3d("battery", dark));
       if (this.wideTowerImages) {
@@ -9197,7 +9197,7 @@ ${gridStyles}
         // 0.8.37 · No grid: the scene and the grid picture show the repair crew at the poles.
         if (image.hasAttribute("data-scene3d")) {
           const sceneName = this.gridInverter ? `gen-scene_${time}` : `scene_${time}_summer${outage ? "_outage" : ""}`;
-          image.setAttribute("href", asset3d(sceneName));
+          this.showWhenLoaded(image, asset3d(sceneName));
         }
         else if (this.wide && image.dataset.obj3d === "gen-grid-inverter") image.setAttribute("href", asset3d("wide-solis-s5-gc"));
         else if (this.wide && image.dataset.obj3d === "sun") {
@@ -9208,6 +9208,49 @@ ${gridStyles}
         else if (image.dataset.obj3d) image.setAttribute("href", picture3d(image.dataset.obj3d, dark));
         else if (!image.getAttribute("href")) image.setAttribute("href", asset3d(image.dataset.src3d));
       }
+    }
+
+    // 0.1.36 · The big scene picture is downloaded off-screen first and shown only when it has fully arrived;
+    // the old picture stays meanwhile. A download that hangs (weak Wi‑Fi, phone asleep) used to leave only the
+    // top strip of the picture on screen with no error at all; now it is dropped after 20 s and tried again.
+    showWhenLoaded(image, url) {
+      if (image.genSceneUrl === url) return;
+      image.genSceneUrl = url;
+      let attempt = 0;
+      if (!image.getAttribute("href")) {
+        // The very first picture has nothing to stand in for it, so it goes on screen right away as before,
+        // and is downloaded again only if it has not arrived in 20 s.
+        attempt = 1;
+        image.setAttribute("href", url);
+        const loaded = () => { clearTimeout(timer); image.removeEventListener("load", loaded); };
+        const timer = setTimeout(() => { image.removeEventListener("load", loaded); start(); }, 20000);
+        image.addEventListener("load", loaded);
+      }
+      const start = () => {
+        if (image.genSceneUrl !== url) return;
+        attempt += 1;
+        // A retry asks for a fresh copy, so the browser does not wait on the download that hung.
+        const source = attempt > 1 ? `${url}&retry=${Date.now()}` : url;
+        const loader = new Image();
+        let timer;
+        const finish = (show) => {
+          clearTimeout(timer);
+          loader.onload = loader.onerror = null;
+          if (image.genSceneUrl !== url) return;
+          if (show) {
+            // A file that keeps failing goes to the picture too, so its usual error handling (fallback, retry) runs.
+            if (image.getAttribute("href") !== source) image.setAttribute("href", source);
+            return;
+          }
+          loader.src = "";
+          setTimeout(start, Math.min(5000 * attempt, 60000));
+        };
+        timer = setTimeout(() => finish(false), 20000);
+        loader.onload = () => (loader.decode ? loader.decode().catch(() => {}) : Promise.resolve()).then(() => finish(true));
+        loader.onerror = () => finish(attempt >= 3);
+        loader.src = source;
+      };
+      if (attempt === 0) start();
     }
 
     missing3d(image) {
