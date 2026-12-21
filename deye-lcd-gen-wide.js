@@ -723,6 +723,10 @@
    * Nothing is loaded from the internet. */
   const assetBase = new URL("./", import.meta.url).href;
   const asset3d = (name) => `${assetBase}3d-${name}.webp?v=${encodeURIComponent(currentVersion)}`;
+  // Exact sizes of the big scene pictures, to spot a cut-off copy. Update a number when its picture changes.
+  const sceneFileSizes = { "3d-gen-scene_afternoon.webp":117886, "3d-gen-scene_day.webp":130526, "3d-gen-scene_night.webp":93944, "3d-gen-wide-afternoon.webp":237186, "3d-gen-wide-day.webp":185474, "3d-gen-wide-night.webp":109202, "3d-gen-wide-winter-afternoon.webp":223540, "3d-gen-wide-winter-day.webp":204180, "3d-gen-wide-winter-evening.webp":192186, "3d-gen-wide-winter-night.webp":169182 };
+  // The same files in the card's GitHub release, used when the copy in Home Assistant comes out broken.
+  const githubFiles = `https://raw.githubusercontent.com/poligor84/Deye-Gen-lcd-wide/v${currentVersion}/`;
   const genIconUrl = (name) => `${assetBase}2d-gen-${name}.webp?v=${encodeURIComponent(currentVersion)}`;
   const object3d = { solar:"sun", grid:"grid", battery:"battery", house:"house", hybrid:"gen-hybrid", "grid-inverter":"gen-grid-inverter", generator:"generator" };
   const seasonal3d = new Set(["sun", "grid", "house"]);
@@ -9213,61 +9217,70 @@ ${gridStyles}
     // 0.1.36 · The big scene picture is downloaded off-screen first and shown only when it has fully arrived;
     // the old picture stays meanwhile. A download that hangs (weak Wi‑Fi, phone asleep) used to leave only the
     // top strip of the picture on screen with no error at all; now it is dropped after 20 s and tried again.
-    // 0.1.37 · A download that fails is tried again up to 5 times (about a minute and a half) before the card gives up
-    // on that picture, so one network blip no longer swaps the evening for the late-night picture.
+    // 0.1.37 · The browser can also keep a cut-off copy of a picture and report it as loaded. So the downloaded file
+    // is checked against its known size; a short or broken copy is fetched again past the browser's store, then
+    // from the card's GitHub release, before the card falls back to another picture.
     showWhenLoaded(image, url) {
       if (image.genSceneUrl === url) return;
       image.genSceneUrl = url;
       image.genSceneRetrying = true;
+      const file = url.split("?")[0].split("/").at(-1);
+      const expected = sceneFileSizes[file];
+      const sources = [
+        { href:url, cache:"default" },
+        { href:`${url}&retry=1`, cache:"reload" },
+        { href:`${githubFiles}${file}`, cache:"default" },
+        { href:`${url}&retry=2`, cache:"reload" },
+        { href:`${githubFiles}${file}`, cache:"reload" },
+      ];
       let attempt = 0;
-      const start = () => {
+      const start = async () => {
         if (image.genSceneUrl !== url) return;
+        const { href, cache } = sources[attempt];
         attempt += 1;
-        // A retry asks for a fresh copy, so the browser does not wait on the download that hung or failed.
-        const source = attempt > 1 ? `${url}&retry=${Date.now()}` : url;
-        const loader = new Image();
-        let timer;
-        const finish = (result) => {
+        const abort = new AbortController();
+        const timer = setTimeout(() => abort.abort(), 20000);
+        let shown = null;
+        try {
+          const response = await fetch(href, { cache, signal:abort.signal });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const blob = await response.blob();
+          if (expected && blob.size !== expected) throw new Error(`size ${blob.size} of ${expected}`);
+          shown = URL.createObjectURL(blob);
+          const check = new Image();
+          check.src = shown;
+          await check.decode();
+        } catch (error) {
+          if (shown) URL.revokeObjectURL(shown);
+          shown = null;
+          console.info(`${wideCardTag}: ${file} attempt ${attempt} failed (${error?.message ?? error})`);
+        } finally {
           clearTimeout(timer);
-          loader.onload = loader.onerror = null;
-          if (image.genSceneUrl !== url) return;
-          if (result === "retry") {
-            loader.src = "";
-            setTimeout(start, Math.min(5000 * 2 ** (attempt - 1), 40000));
-            return;
-          }
-          // Shown, or given up: a file that keeps failing goes to the picture, so the usual fallback runs.
+        }
+        if (image.genSceneUrl !== url) { if (shown) URL.revokeObjectURL(shown); return; }
+        if (shown) {
           image.genSceneRetrying = false;
-          if (image.getAttribute("href") !== source) image.setAttribute("href", source);
-        };
-        timer = setTimeout(() => finish(attempt >= 5 ? "give-up" : "retry"), 20000);
-        loader.onload = () => (loader.decode ? loader.decode().catch(() => {}) : Promise.resolve()).then(() => finish("show"));
-        loader.onerror = () => finish(attempt >= 5 ? "give-up" : "retry");
-        loader.src = source;
+          const old = image.genSceneBlob;
+          image.genSceneBlob = shown;
+          image.genSceneFile = file;
+          image.setAttribute("href", shown);
+          if (old) setTimeout(() => URL.revokeObjectURL(old), 1000);
+          return;
+        }
+        if (attempt < sources.length) { setTimeout(start, Math.min(3000 * attempt, 15000)); return; }
+        // Every copy failed: the picture's usual error handling (fallback picture, retry in 2 minutes) takes over.
+        image.genSceneRetrying = false;
+        image.genSceneFile = null;
+        image.setAttribute("href", url);
       };
-      if (image.getAttribute("href")) { start(); return; }
-      // The very first picture has nothing to stand in for it, so it goes on screen right away;
-      // it is downloaded again if it fails or has not arrived in 20 s.
-      attempt = 1;
-      image.setAttribute("href", url);
-      const done = (event) => {
-        clearTimeout(timer);
-        image.removeEventListener("load", done);
-        image.removeEventListener("error", done);
-        if (image.genSceneUrl !== url) return;
-        if (event?.type === "load") image.genSceneRetrying = false;
-        else setTimeout(start, 5000);
-      };
-      const timer = setTimeout(done, 20000);
-      image.addEventListener("load", done);
-      image.addEventListener("error", done);
+      start();
     }
 
     missing3d(image) {
       if (this.missing3dFiles || this.dataset.look !== "3d") return;
       // The scene picture is still being downloaded again: wait for that before falling back.
       if (image.genSceneRetrying) return;
-      const file = image.getAttribute("href")?.split("?")[0].split("/").at(-1);
+      const file = image.genSceneFile ?? image.getAttribute("href")?.split("?")[0].split("/").at(-1);
       if (file === "3d-gen-scene_afternoon.webp" || file === "3d-gen-wide-afternoon.webp" || file === "3d-gen-wide-winter-afternoon.webp") {
         this.missingAfternoon3d = true;
         this.update3d();
